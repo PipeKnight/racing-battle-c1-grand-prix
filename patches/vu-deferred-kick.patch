@@ -1,0 +1,66 @@
+diff --git a/runtime/src/vu_micro.cpp b/runtime/src/vu_micro.cpp
+--- a/runtime/src/vu_micro.cpp
++++ b/runtime/src/vu_micro.cpp
+@@ -567,6 +567,21 @@
+     }
+ }
+ 
++thread_local std::uint32_t g_pending_kick = ~0u;
++
++void issue_kick(Unit &u, std::uint32_t address) {
++    static const bool deferred = os::env("PS2_VU_DEFER_XGKICK") != "0";
++    if (g_reference_dry) return;
++    if (!deferred || u.data_qwords != 1024) {
++        xgkick(u, address);
++        return;
++    }
++    // GIF consumes VU1 memory asynchronously. Let the following stores finish before
++    // reading this packet, then hand it off before the next kick reuses the buffer.
++    if (g_pending_kick != ~0u) xgkick(u, g_pending_kick);
++    g_pending_kick = address;
++}
++
+ // A VU branch that reads an integer register the instruction right before it
+ // wrote sees the value from before that write: the integer pipeline commits
+ // after the branch unit reads, and compiled game code counts on it (a loop
+@@ -719,7 +734,7 @@
+         // ITOP in the VIF0. Sharing them lost VU1 its TOP whenever the VIF0 started a program, and gave VU0 whatever VU1 had latched.
+         case 0x68: store_vi(r, it, u.code == g_vu1_code ? g_top : 0u); break;
+         case 0x69: store_vi(r, it, u.code == g_vu1_code ? g_itop : vif::itop(0)); break;
+-        case 0x6C: xgkick(u, r.vi[is]); break;
++        case 0x6C: issue_kick(u, r.vi[is]); break;
+         case 0x70: case 0x71: case 0x72: case 0x73: case 0x74: case 0x75: case 0x76: case 0x78: case 0x79: case 0x7A: case 0x7C: case 0x7D: case 0x7E:
+             vuops::efu(r, index, fs, fsf);
+             break;
+@@ -1041,7 +1056,14 @@
+ void kick(int unit, std::uint32_t address) {
+     if (g_kick_log && unit == 1) g_kick_log->push_back(address);
+     Unit u = unit_of(unit);
+-    xgkick(u, address);
++    issue_kick(u, address);
++}
++
++void finish_kick() {
++    if (g_pending_kick == ~0u) return;
++    Unit u = unit_of(1);
++    xgkick(u, g_pending_kick);
++    g_pending_kick = ~0u;
+ }
+ 
+ static void current_program(std::uint32_t &entry, std::uint64_t &key, bool &compiled) {
+@@ -1190,6 +1212,7 @@
+         g_chained = -1;
+     }
+     g_chaining = false;
++    finish_kick();
+ }
+ 
+ // PS2_VU_TIME=1: the time stamp counter ticks spent in each compiled vector program, printed when the runner ends (a headless
+@@ -1532,6 +1555,7 @@
+     static const bool exact = std::getenv("PS2_VU_EXACT") != nullptr;
+     if (n == 1 && !exact) { interpret(n, address); return; }
+     run_reference(n, address);
++    if (n == 1) finish_kick();
+ }
+ 
+ void run_reference(int n, std::uint32_t address) {

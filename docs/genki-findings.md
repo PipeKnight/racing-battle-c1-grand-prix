@@ -37,7 +37,7 @@ and write a rule for it. Do not enable another game's switch as a fix.
 
 - 3, D and D2 keep their data in `BUILD.TOC` and `BUILD.DAT`; Z uses
   `CDDATA.LOC` and `CDDATA.000`. See `scripts/Inspect-Disc.py` in each. This disc
-  which of the two this disc has.
+  uses `BUILD.TOC` and `BUILD.DAT`.
 - Repacked discs of 3, Z and D2 boot a language selector that reports PAL,
   while the game in D2 asks for NTSC. Two games even share the selector ID
   `PBPX_955.06`. Identify the program by its contents and trust `SetGsCrt`.

@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 
 CLOCK = "1700000000"
 
@@ -56,6 +57,9 @@ def main():
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--allow-misses", action="store_true")
     parser.add_argument("--renderer", default="software", choices=("software", "gpu"))
+    parser.add_argument("--pilot", help="arguments for tools/pilot.py, which sets the pad through the PS2_DRIVE hook")
+    parser.add_argument("--timeout", type=int, default=2400)
+    parser.add_argument("--compiled", action="store_true", help="compile vector programs in the software renderer too")
     parser.add_argument("--set", action="append", default=[], metavar="PS2_NAME=VALUE")
     args = parser.parse_args()
     out = args.out.resolve()
@@ -79,9 +83,34 @@ def main():
         command += ["--save-state", args.save_state]
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
     env["PS2_GS"] = args.renderer
+    if args.compiled or args.renderer == "gpu":  # compiled vector programs, kept between runs
+        cache = args.game.resolve() / "vu-live"
+        cache.mkdir(exist_ok=True)
+        env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(cache), PS2_VU_CXX=shutil.which("clang++") or "",
+                   PS2_VU_LIVE_DRAIN="1", PS2_VU_LIVE_JOBS="2", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    if args.renderer == "gpu":
+        env["PS2_GPU_BACKEND"] = "vulkan"
     env.update(item.split("=", 1) for item in args.set)
+    pilot = None
+    if args.pilot:
+        for pipe in ("commands", "replies"):
+            os.mkfifo(out / pipe)
+        env["PS2_DRIVE"] = f"{out / 'commands'},{out / 'replies'}"
+        with (out / "pilot.log").open("wb") as log:
+            pilot = subprocess.Popen([sys.executable, "-B", Path(__file__).with_name("pilot.py"), out,
+                                      *args.pilot.split()], stdout=log, stderr=log)
     with (out / "run.log").open("wb") as log:
-        code = subprocess.run(command, cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+        try:  # the limit also ends a run whose pilot hangs or never opened its pipe
+            code = subprocess.run(command, cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                  timeout=args.timeout).returncode
+        except subprocess.TimeoutExpired:
+            code = "timeout"
+        finally:
+            if pilot:
+                try:
+                    pilot.wait(10)
+                except subprocess.TimeoutExpired:
+                    pilot.kill()
     if code:
         raise SystemExit(f"Runner exited with {code}; see {out / 'run.log'}")
     lines = summarize(out, args.frames, args.allow_misses)
