@@ -1,8 +1,8 @@
 # Racing Battle: C1 Grand Prix — static recompilation
 
 Early work on a native port of *Racing Battle: C1 Grand Prix* (Genki, 2005,
-Japan, `SLPM-65897`). **Nothing has been translated or run yet.** No disc image
-has been available so far. See [status](docs/STATUS.md) and
+Japan, `SLPM-65897`). It boots, the menus work and a
+car can be driven on the C1 course. No event has been finished yet. See [status](docs/STATUS.md) and
 [acceptance](docs/ACCEPTANCE.md).
 
 You will need your own disc image. Game files, generated code, saves and

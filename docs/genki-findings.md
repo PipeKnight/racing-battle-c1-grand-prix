@@ -36,7 +36,7 @@ and write a rule for it. Do not enable another game's switch as a fix.
 ## Disc and boot
 
 - 3, D and D2 keep their data in `BUILD.TOC` and `BUILD.DAT`; Z uses
-  `CDDATA.LOC` and `CDDATA.000`. See `scripts/Inspect-Disc.py` in each. Check
+  `CDDATA.LOC` and `CDDATA.000`. See `scripts/Inspect-Disc.py` in each. This disc
   which of the two this disc has.
 - Repacked discs of 3, Z and D2 boot a language selector that reports PAL,
   while the game in D2 asks for NTSC. Two games even share the selector ID

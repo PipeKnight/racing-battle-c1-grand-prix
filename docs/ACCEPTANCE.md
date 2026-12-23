@@ -1,8 +1,8 @@
 # Acceptance
 
-Every item is open.
+Open unless ticked. Evidence is in [STATUS.md](STATUS.md).
 
-- [ ] Disc identified: boot program, revision, video mode, modules, SHA-256
+- [x] Disc identified: boot program, revision, video mode, modules, SHA-256
 - [ ] Translation without rejected seeds or unsupported instructions
 - [ ] Boot to the title screen, with repeatable capture hashes
 - [ ] C1 loop race: lap counting, finish and result
