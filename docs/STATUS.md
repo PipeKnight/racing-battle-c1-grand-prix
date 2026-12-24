@@ -5,7 +5,7 @@
 Quest Mode, field 1, RP battle: two laps of Suzuka East from sixth on the grid,
 with all six cars on the course. `tools/pilot.py` drove with cross, square and
 the left stick; it does not look out for other cars, was hit-penalised twice and
-kept 96 of 100 RP. BATTLE FINISHED after 2'39"662, third, fastest lap 1'22"767.
+kept 96 of 100 RP. BATTLE FINISHED after 2'39"662, third; lap 1 took 1'22"767.
 The result lists 20,000 CP and 1 NP for each of the three cars beaten, 38,400 CP
 for the remaining RP and 118,400 CP in all, and the total goes from 73,000 to
 191,000 CP. The day's result then shows 118,000 CP, so the game seems to drop the
