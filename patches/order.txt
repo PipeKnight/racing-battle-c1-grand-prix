@@ -77,3 +77,7 @@ live-sse41.patch
 texel-rounding.patch
 build-simd.patch
 state-version-message.patch
+quick-load-version-notice.patch
+vif-in-place.patch
+exact-lines.patch
+no-sdl-picture.patch

@@ -57,9 +57,21 @@ So the texel fix alone changes the picture, by at most 442 pixels a frame. It is
 an improvement: PRESS START BUTTON on the title had ragged letters and is clean,
 and stray pixels at the loading dot and at GO are gone.
 
-On the race start the graphics card and the software renderer differ in about
-0.03 % of the pixels, mainly in two rows of small print under the display. The
-texel fix does not change that; the cause is open.
+**Broken lines on the graphics card.** The lower edge of the map frame came out
+dotted. An earlier text here called it small print; that was wrong. The edge lies on
+half a pixel, so every one of its pixels is decided by a tie, and small errors of the
+card's division pushed some to the wrong side. `exact-lines.patch` computes lines in
+whole sixteenths of a pixel, the same way in both renderers. Its test draws lines on
+the card and in software: no holes and no differing pixel, against 221 holes and 419
+differing pixels with the rounding fix used before. On the race start both renderers
+now agree within 2 of 255 levels, except for a few single pixels (up to 36). The
+software picture did not change: 246 of 246 captures in four scenes are identical,
+with the same sound and saved state. Still open: a line whose length is not a whole
+number of pixels can leave out one pixel, in both renderers alike.
+
+**More shared fixes.** The same four scenes also stayed identical with
+`vif-in-place.patch` (less copying of graphics data) and
+`quick-load-version-notice.patch` (a refused quick save says why).
 
 **Timing script.** `tools/measure_race.py` once compared runs that were not the
 same: its frame-stamp run started without the accelerator held. That is fixed,
