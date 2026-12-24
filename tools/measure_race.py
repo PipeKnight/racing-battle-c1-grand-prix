@@ -2,14 +2,17 @@
 
     python3 -B tools/measure_race.py [--gs vulkan] [--cpus 12-19 --cpus 12-13] [--build local/backend/build/native-rbc1]
 
-Resumes a local checkpoint on the grid and replays recorded pad input. Runs before the first timed one are not counted; they are
-repeated until every vector program is compiled. After that a run that had to compile one stops the script. "mean" is the
-runtime's own PS2_TIME figure. The percentiles come from one extra run in which this script takes the time at every video frame;
+Resumes a local checkpoint on the grid and replays recorded pad input, at 1x and 2x scale. Runs before the first timed one are not
+counted; they are repeated until every vector program is compiled. Every run prints its line at once, and local/measure/ keeps a
+copy with the runner's own output. After the timed frames each run saves the machine: a different state from the first run of the
+same scale means different work, and a vector program compiled during a timed run spoils its figure. The script goes on in both
+cases, says so and ends with an error. "mean" is the runtime's own PS2_TIME figure. The percentiles come from one extra run in which this script takes the time at every video frame;
 that costs a little and is only comparable with itself. 60 frames a second need 16.7 ms. No window, scaling or sound device is
 involved, so a real game has more to do. Nothing here is evidence unless the cores and the graphics card are otherwise idle; the
 load average is printed for that reason. The method is that of Enthusia Professional Racing's script of the same name.
 """
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -23,16 +26,16 @@ ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "local/backend/games/rbc1"
 
 
-def run(args, cpus, stamps=False, warm=False):
+def run(args, scale, cpus, stamps=False, warm=False):
     last = args.first + args.frames
     with tempfile.TemporaryDirectory(dir=ROOT / "local") as folder:
         folder = Path(folder)
         command = [args.build / "ps2run", "--disc", GAME / "disc.iso", "--game-dir", GAME, "--memcard", folder / "card.ps2",
                    "--no-record", "--rtc", "1700000000", "--load-state", args.state, "--frames", last + 5,
-                   "--misses", folder / "misses.txt"]
+                   "--misses", folder / "misses.txt", "--save-state", f"{last + 3}:{folder / 'end.state'}"]
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
         env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(GAME / "vu-live"), PS2_VU_CXX=shutil.which("clang++") or "",
-                   SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+                   PS2_SCALE=str(scale), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         if warm:  # wait for every vector program instead of going on without it
             env["PS2_VU_LIVE_DRAIN"] = "1"
         env.update({"PS2_GS": "software"} if args.gs == "software" else {"PS2_GS": "gpu", "PS2_GPU_BACKEND": "vulkan"})
@@ -54,7 +57,7 @@ def run(args, cpus, stamps=False, warm=False):
             runner = subprocess.Popen([*map(str, ["taskset", "-c", cpus, *command])], cwd=folder, env=env,
                                       stdout=out, stderr=subprocess.STDOUT)
             times, pad = {}, {frame: struct.pack("<HBB", buttons, stick, 0) for frame, buttons, stick in rows}
-            held = struct.pack("<HBB", 0, 128, 0)
+            held = struct.pack("<HBB", *rows[0][1:], 0)  # the first row is in force before the checkpoint
             if stamps:
                 with open(folder / "commands", "wb", 0) as commands, open(folder / "replies", "rb") as replies:
                     while len(header := replies.read(8)) == 8:
@@ -68,6 +71,9 @@ def run(args, cpus, stamps=False, warm=False):
                 runner.kill()
                 raise SystemExit(f"A run took more than {args.limit} s; the lines above are complete") from None
         text = log.read_text(errors="replace")
+        state = hashlib.sha256((folder / "end.state").read_bytes()).hexdigest()[:12] if (folder / "end.state").exists() else "none"
+    args.raw.write(f"\n===== {scale}x, cores {cpus}, {'warm-up' if warm else 'stamps' if stamps else 'timed'}, state {state}\n{text}")
+    args.raw.flush()
     cycles = re.search(r"\[ee\] stopped after \d+ frames, (\d+) cycles: frame limit reached", text)
     if not cycles:
         raise SystemExit(f"Unexpected halt\n{text[-800:]}")
@@ -81,13 +87,14 @@ def run(args, cpus, stamps=False, warm=False):
         if not took:
             raise SystemExit(f"No time line\n{text[-800:]}")
         result = float(took[1])
-    return result, "new vector programs compiled" in text, int(cycles[1])
+    return result, "new vector programs compiled" in text, int(cycles[1]), state
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gs", choices=("software", "vulkan"), default="vulkan")
     parser.add_argument("--cpus", action="append", help="cores for taskset; may be given more than once")
+    parser.add_argument("--scale", type=int, action="append", help="may be given more than once; 1 and 2 if left out")
     parser.add_argument("--first", type=int, default=17300, help="first frame timed")
     parser.add_argument("--frames", type=int, default=600)
     parser.add_argument("--repeat", type=int, default=2)
@@ -97,23 +104,39 @@ def main():
     parser.add_argument("--build", type=lambda p: Path(p).resolve(strict=True), default=ROOT / "local/backend/build/native-rbc1")
     args = parser.parse_args()
     cores = args.cpus or ["12-19", "12-13"]
-    began = time.monotonic()
-    print(f"{args.build.name}, {args.gs}, {args.frames} frames per run, load average before {os.getloadavg()[0]:.1f}", flush=True)
-    for _ in range(4):
-        if not run(args, cores[0], warm=True)[1]:
-            break
-    else:
-        raise SystemExit("Vector programs are still being compiled after four warm-up runs")
-    for cpus in cores:
-        runs = [run(args, cpus) for _ in range(args.repeat)]
-        frames = run(args, cpus, stamps=True)
-        if any(compiled for _, compiled, _ in [*runs, frames]):
-            raise SystemExit("A vector program was compiled during a timed run; run the script again")
-        if len({cycles for _, _, cycles in [*runs, frames]}) != 1:
-            raise SystemExit("The runs ended on different cycle counts, so they did not do the same work")
-        print(f"Suzuka East start, cores {cpus}: mean {' '.join(f'{ms:.2f}' for ms, _, _ in runs)} ms per frame | "
-              "50 % {:.1f}, 95 % {:.1f}, 99 % {:.1f}, longest {:.1f} ms".format(*frames[0]) + f" | {runs[0][2]} cycles", flush=True)
-    print(f"{time.monotonic() - began:.0f} s in all, load average after {os.getloadavg()[0]:.1f}")
+    began, spoiled = time.monotonic(), []
+    folder = ROOT / "local/measure"
+    folder.mkdir(exist_ok=True)
+    name = folder / time.strftime("%Y%m%d-%H%M%S.txt")
+
+    def say(line):
+        print(line, flush=True)
+        args.raw.write(line + "\n")
+        args.raw.flush()
+
+    with name.open("w") as args.raw:
+        say(f"{args.build.name}, {args.gs}, {args.frames} frames per run, load average before {os.getloadavg()[0]:.1f}, raw output {name.relative_to(ROOT)}")
+        for scale in args.scale or [1, 2]:
+            for _ in range(4):
+                if not run(args, scale, cores[0], warm=True)[1]:
+                    break
+            else:
+                raise SystemExit("Vector programs are still being compiled after four warm-up runs")
+            first = None
+            for cpus in cores:
+                for number in range(args.repeat + 1):
+                    stamps = number == args.repeat
+                    result, compiled, cycles, state = run(args, scale, cpus, stamps=stamps)
+                    first = first or state
+                    fault = "; A VECTOR PROGRAM WAS COMPILED" * compiled + "; DIFFERENT STATE" * (state != first or state == "none")
+                    figure = "50 % {:.1f}, 95 % {:.1f}, 99 % {:.1f}, longest {:.1f} ms".format(*result) if stamps else f"mean {result:.2f} ms per frame"
+                    say(f"Suzuka East start, {scale}x, cores {cpus}: {figure} | {cycles} cycles, state {state}{fault}")
+                    if fault:
+                        spoiled.append(fault)
+        say(f"{time.monotonic() - began:.0f} s in all, load average after {os.getloadavg()[0]:.1f}, " +
+            (f"{len(spoiled)} RUNS SPOILED" if spoiled else "every run ended in the same state"))
+    if spoiled:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
