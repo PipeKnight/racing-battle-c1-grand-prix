@@ -1,5 +1,17 @@
 # Status
 
+## 2026-12-24 · Money and car setup after a full restart
+
+After the race on Suzuka East I changed the front tyres in Setting 1 from SM to
+NORMAL, bought a helmet for 70,000 CP (191,000 to 121,000 CP) and saved through
+the options. The game formatted the blank card and reported a successful save.
+
+A new process booted from the disc with a copy of that card
+(`tests/quest-restart.inputs`) and chose Continue. It shows day 2, 206 NP and
+121,000 CP. The garage shows NORMAL front and SM rear tyres in Setting 1, and the
+paddock shows N and SM. The menu for fitting car goods was greyed out before the
+purchase and is open now; the helmet itself was not looked up in the list.
+
 ## 2026-12-24 · A race against five other cars
 
 Quest Mode, field 1, RP battle: two laps of Suzuka East from sixth on the grid,

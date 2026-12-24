@@ -10,7 +10,7 @@ Open unless ticked. Evidence is in [STATUS.md](STATUS.md).
 - [ ] C1 race against opponents: finish and result
 - [ ] Drift event with the same car: scoring and result
 - [x] Time attack record survives a restart from the memory card
-- [ ] Car setup and money survive a restart from the memory card
+- [x] Car setup and money survive a restart from the memory card
 - [ ] Picture at 1× and higher scales; chase, bumper and mirror views
 - [ ] Sound during a race, without gaps
 - [ ] Classic pad, pressure-sensitive throttle and brake, racing triggers
