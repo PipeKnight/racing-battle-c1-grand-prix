@@ -1,10 +1,67 @@
 # Status
 
+## 2026-12-24 · A game that slowed to 0.3 pictures a second
+
+**What happened.** On Linux with an NVIDIA card some starts ran at about 0.3 pictures a
+second until the game ended. I saw it six times in one evening, each time beside other
+programs that used the card. 24 starts with the card to itself were normal, which at this
+rate can still be luck.
+
+**Where the time went.** In one slow start I recorded the copy: every picture needs 5 to
+9 MB, which wgpu copies into the card's memory. That copy ran at 2.3 MB/s, one byte at a
+time, instead of 1,200 MB/s or more. The kernel no longer tracked the memory type of that
+mapping, so I think it was mapped uncached. The driver had reported "can't alloc VA space
+for mapping" shortly before the slow starts. What makes it do this is not known. A
+program of mine that only filled the card's window for the processor did not cause it.
+
+**What the game does now.** `host-uploads.patch` times each large copy. If one takes 250 ms
+or more at under 50 MB/s, the game says so in its log and sends the data through ordinary
+memory from then on. The change was forced in the middle of a run on the C1 and on Suzuka:
+70 of 70 and 32 of 32 pictures stayed the same at 4x. With this way from the start, C1 (70
+pictures) and a drift battle (30) stayed the same too.
+
+In 42 more starts beside other programs, half of them with this patch, the fault did not
+come at all, although the driver gave its message once. So I have not yet seen the change
+rescue a game from the real fault.
+
+Only Linux with Vulkan does this. I have not looked for the fault on Windows or on
+cards of other makers. My speed figures below start after the opening of the race, and none
+of those runs was slow.
+
+## 2026-12-24 · A longer setup, rain, and the cover as icon
+
+**Setup.** The game sends small programs to the console's vector units. One that is not
+compiled yet runs slowly at first. The setup played only a time attack, so the C1 race start
+lacked 7 of them and the drift battle 16. It now also plays a solo drift event on Tsukuba and
+a drive on a wet C1; 2 are left for each, and 2 for Suzuka. The whole setup took 20 minutes on a
+busy server and needs about 390 MB.
+
+**Rain.** Those runs showed the C1 in the rain for the first time, with headlights, spray
+and wet asphalt. I saw nothing wrong in small pictures and have not looked closer.
+
+**Icon.** The packages carry the game's cover; [ICON.md](../packaging/ICON.md) names its owners
+and source.
+
+## 2026-12-24 · Windows setup under Wine
+
+I ran the steps behind the Windows launcher under Wine 9.0 on Linux, with the files inside
+the Windows EXE and my own disc image. The packaged Python and Clang start, the right disc is
+accepted and another game's disc is refused with a reason. The setup translated and
+compiled the game and got its vector programs ready in 13 minutes on a busy server. The game then
+opened a window on a virtual screen and showed its loading screen and opening notice; I
+stopped it after about 670 frames, drawn in software and very slowly.
+
+Two gaps remain. The launcher itself is a .NET program and stops under this Wine, which has
+no Mono; GitHub's Windows machine tests it without game data. I also placed the downloads in
+their folder myself, because Wine lacks the `curl.exe` that Windows has; the setup still
+checked their checksums. It is not a test on a real Windows PC. The build was the one before the
+longer setup.
+
 ## 2026-12-24 · Pedal pressure and the release build
 
 **Pedals.** The game reads how hard Cross and Square are pressed. I held each at a fixed
 pressure for 90 frames on Tsukuba's straight, starting at 76 km/h, and then let go
-(`tools/pilot.py`, test hook). Speed in km/h after 87 frames:
+(a test hook that is not in this version). Speed in km/h after 87 frames:
 
 | Pressure of 255 | 0, 20 | 24 | 40 | 60 | 80 | 96 | 100 to 255 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -12,7 +69,8 @@ pressure for 90 frames on Tsukuba's straight, starting at 76 km/h, and then let 
 | Brake | 65.9 | 60.0 | 51.6 | 41.7 | 31.4 | 23.0 | 22.6 |
 
 Both react from about 24 and are full at about 97; after release the car rolls on. A
-trigger therefore uses only part of its travel for now.
+trigger therefore uses only the first 40 % of its travel for now. The measuring mode and a
+range that spreads the pressure over the whole trigger come with a later version.
 
 **Release build.** A manual start of the package workflow with a version builds the files
 without "-dev", collects them with their checksums, attests where they come from and

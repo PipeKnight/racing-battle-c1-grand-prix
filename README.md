@@ -31,7 +31,7 @@ gh attestation verify RacingBattle-Windows-x64.exe --repo PipeKnight/racing-batt
 
 ## Playing
 
-Start it and choose your disc image. The first start builds the game, which takes several minutes and about 400 MB, on
+Start it and choose your disc image. The first start builds the game, which can take tens of minutes and about 390 MB, on
 Windows about 1 GB more for the build tools. Later starts go straight to the game. Keep the image where it is. Memory
 card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\RacingBattleRecomp`,
 `~/.local/share/RacingBattleRecomp` or `~/Library/Application Support/RacingBattleRecomp`.
@@ -62,5 +62,7 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 [patch stack](patches/order.txt) shared with my other PS2 ports. The entry point scan uses
 [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence.
+
+The icon is the game's official cover art. It belongs to its owner, Genki, and is [not covered by the MIT licence](packaging/ICON.md).
 
 I use AI coding tools to help implement and test the port.

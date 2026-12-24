@@ -24,8 +24,9 @@ TITLE = "Racing Battle: C1 Grand Prix"
 DATA = "RACING_BATTLE_DATA"
 CARD = "RacingBattle.ps2"
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
-# From power-on with a blank card into the first time attack on the C1. Without a card the game first asks whether to go on.
-ROUTES = {"prepare": 6200}
+# From power-on with a blank card into a time attack on the C1, a solo drift event and a drive in the rain. Together they need nearly every
+# vector program that races and drift battles use. Without a card the game first asks whether to go on.
+ROUTES = {"prepare": 6200, "drift": 6900, "rain": 6900}
 ENTRIES = ROOT / "tools/entries.txt"  # code addresses the translator cannot find by itself; made by tools/entries.py
 RUNNER = "build/ps2run" + EXE
 
@@ -95,13 +96,15 @@ def warm(slot, command, compiler):
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2")
     programs = 0
-    for part, name, frames in ((0.75, "prepare", ROUTES["prepare"]), (0.98, "reload", 1)):
+    steps = [(0.75 + 0.23 * i / len(ROUTES), name, frames) for i, (name, frames) in enumerate(ROUTES.items())]
+    for part, name, frames in (*steps, (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
         presses = []
         if name in ROUTES:
             for line in (ROOT / f"tests/{name}.route").read_text().splitlines():
-                if line.split("#")[0].strip():
-                    presses += ["--press", line.split("#")[0].strip()]
+                step = line.split("#")[0].strip()
+                if step:  # FRAME:BUTTON:FRAMES or FRAME:STICK:VALUE:FRAMES
+                    presses += ["--axis" if step.count(":") == 3 else "--press", step]
         with tempfile.TemporaryDirectory(dir=slot) as temp:
             log = slot / f"warm-{name}.log"
             with log.open("wb") as stream:

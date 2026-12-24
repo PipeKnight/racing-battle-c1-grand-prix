@@ -21,12 +21,16 @@ The packages for all three systems are built and checked on GitHub's machines wi
 ### Known limits
 
 - Nobody has checked the picture on a screen, the sound from speakers, a real controller, a real Windows PC or a real Mac.
-- I have not tried the Windows setup with a real disc yet.
+- The Windows setup with a real disc ran under Wine on Linux, not on a Windows PC, and without the launcher window: Wine could not start that part.
+- On Linux with an NVIDIA card, the driver can make the game extremely slow when other programs use the card too. The game now watches for this and changes the way it sends its pictures. I tested that change by forcing it, but have not yet seen it meet the real problem. If the game stays extremely slow, restart it and please send me the log.
+- With analog triggers, throttle and brake are full at about 40 % of the travel.
 - Starting the game through RecompLauncher is untested.
-- I have not looked at rain, in-game replays or every menu.
+- I have seen rain only briefly, and have not looked at in-game replays or every menu.
 - The first use of a new effect can stutter while it is compiled.
 
 If something is wrong, please [open an issue](https://github.com/PipeKnight/racing-battle-c1-grand-prix/issues) with your system, your graphics card and the newest file from the `logs` folder.
+
+The icon is the game's official cover art. It belongs to its owner, Genki, and is not covered by the MIT licence.
 
 I use AI coding tools to help implement and test the port.
 

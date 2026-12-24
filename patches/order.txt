@@ -81,3 +81,4 @@ quick-load-version-notice.patch
 vif-in-place.patch
 exact-lines.patch
 no-sdl-picture.patch
+host-uploads.patch

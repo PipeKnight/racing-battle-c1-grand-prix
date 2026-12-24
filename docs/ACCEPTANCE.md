@@ -17,8 +17,10 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
 - [x] Throttle and brake follow the pressure, from first reaction to full, in the game
 - [ ] A real controller: classic layout and racing triggers
 - [x] Windows x64, Linux x64 and macOS arm64 packages from one commit
-      ([run 51620716345](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51620716345), 6f67eb3)
+      ([run 51643303603](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51643303603), 740bf20)
 - [ ] Setup from a disc and first start on a real Windows PC and a real Mac
 - [ ] The profile used through RecompLauncher itself; [five features](LAUNCHER.md) are claimed and tested without it
 - [ ] RecompLauncher card with at least 5 of 6 features
+- [ ] The cover as icon in the finished packages
+- [ ] The very slow copies seen on Linux with NVIDIA looked for on Windows and on cards of other makers
 - [ ] The test by hand
