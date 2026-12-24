@@ -6,6 +6,7 @@ Open unless ticked. Evidence is in [STATUS.md](STATUS.md).
 - [ ] Translation without rejected seeds or unsupported instructions
 - [ ] Boot to the title screen, with repeatable capture hashes
 - [x] C1 time attack: lap counting, sections and recorded time
+- [x] Race against five opponents on Suzuka East: finish and result
 - [ ] C1 race against opponents: finish and result
 - [ ] Drift event with the same car: scoring and result
 - [x] Time attack record survives a restart from the memory card

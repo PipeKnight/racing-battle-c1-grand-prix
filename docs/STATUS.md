@@ -1,5 +1,21 @@
 # Status
 
+## 2026-12-24 · A race against five other cars
+
+Quest Mode, field 1, RP battle: two laps of Suzuka East from sixth on the grid,
+with all six cars on the course. `tools/pilot.py` drove with cross, square and
+the left stick; it does not look out for other cars, was hit-penalised twice and
+kept 96 of 100 RP. BATTLE FINISHED after 2'39"662, third, fastest lap 1'22"767.
+The result lists 20,000 CP and 1 NP for each of the three cars beaten, 38,400 CP
+for the remaining RP and 118,400 CP in all, and the total goes from 73,000 to
+191,000 CP. The day's result then shows 118,000 CP, so the game seems to drop the
+last 400; not compared with a console. After that day 2 begins at the Quest home.
+No missing code from the grid to the home screen.
+
+`tests/suzuka-race.inputs` is the pad input of the race as rows of frame, buttons
+and stick, from the local saved state on the grid. The centre line is 2,236 m
+long, read with `tools/road.py`.
+
 ## 2026-12-24 · Quest Mode, first event
 
 New Game: intro film, garage, a Nissan Fairlady Z Version ST for 4,927,000 of
@@ -62,7 +78,7 @@ variable. Cross-fades that blend in an older picture come out wrong with it: a
 camera change in the car view showed coloured noise, and a clean fade with full
 drawing.
 
-**Not seen yet:** opponents, Quest Mode, a drift event, replays, the graphics
+**Not seen at that point:** opponents, Quest Mode, a drift event, replays, the graphics
 card renderer, sound, other cars and courses, rain.
 
 **Code boundary.** Builds before and after the corrected code range gave 70 of
