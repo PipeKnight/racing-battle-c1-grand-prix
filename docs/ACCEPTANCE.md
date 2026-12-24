@@ -5,9 +5,11 @@ Open unless ticked. Evidence is in [STATUS.md](STATUS.md).
 - [x] Disc identified: boot program, revision, video mode, modules, SHA-256
 - [ ] Translation without rejected seeds or unsupported instructions
 - [ ] Boot to the title screen, with repeatable capture hashes
-- [ ] C1 loop race: lap counting, finish and result
+- [x] C1 time attack: lap counting, sections and recorded time
+- [ ] C1 race against opponents: finish and result
 - [ ] Drift event with the same car: scoring and result
-- [ ] Car setup, money and results survive a restart from the memory card
+- [x] Time attack record survives a restart from the memory card
+- [ ] Car setup and money survive a restart from the memory card
 - [ ] Picture at 1× and higher scales; chase, bumper and mirror views
 - [ ] Sound during a race, without gaps
 - [ ] Classic pad, pressure-sensitive throttle and brake, racing triggers

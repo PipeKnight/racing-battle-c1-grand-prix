@@ -11,6 +11,16 @@ as RECORD. The result also carries a HIT mark, so the game counted a contact.
 The driving log shows no sudden loss of speed and at most 3.7 m from the centre
 line; where the contact was is unknown. No run met missing code.
 
+**Save and restart.** Leaving Challenge Mode offers to save. The blank card was
+formatted by the game, which then reported a successful save. The card holds
+`BISLPM-65897-SYS.00` with 5 files and passes the backend's card check. A cold
+boot in a new process with a copy of that card shows RECORD 05'21'443 at the
+start of the same course. Without a card the field is empty.
+
+**Lap repeated in part.** After the change of the vector patch the driver ran the
+first 2,000 frames again: same inputs, same cycle count, 33 of 33 identical
+captures. The whole lap has been driven once and not replayed as plain input.
+
 **Course line.** The game keeps the centre line in memory as 72-byte records
 about 10 m apart. `tools/road.py` chains the sections to a closed loop of
 13,182 m. The car's centre is at `0x17C93C0` in this mode.
@@ -30,7 +40,12 @@ Kaido's showroom; in these two scenes both patches give the same picture.
 **Test switch.** `PS2_TEST_DRAW_EVERY=60` draws only around captures. On 2,000
 frames of the C1 the inputs, the cycle count and all 33 captures were identical
 to a full run, in 70 seconds and not 9.5 minutes. It is inactive without the
-variable.
+variable. Cross-fades that blend in an older picture come out wrong with it: a
+camera change in the car view showed coloured noise, and a clean fade with full
+drawing.
+
+**Not seen yet:** opponents, Quest Mode, a drift event, replays, the graphics
+card renderer, sound, other cars and courses, rain.
 
 **Code boundary.** Builds before and after the corrected code range gave 70 of
 70 identical captures up to the start of the lap.
