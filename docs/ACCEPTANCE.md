@@ -14,10 +14,11 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
 - [x] Car setup and money survive a restart from the memory card
 - [ ] Picture at 1× and higher scales; chase, bumper and mirror views
 - [ ] Sound during a race, without gaps
-- [ ] Classic pad, pressure-sensitive throttle and brake, racing triggers
+- [x] Throttle and brake follow the pressure, from first reaction to full, in the game
+- [ ] A real controller: classic layout and racing triggers
 - [x] Windows x64, Linux x64 and macOS arm64 packages from one commit
       ([run 51620716345](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51620716345), 6f67eb3)
 - [ ] Setup from a disc and first start on a real Windows PC and a real Mac
-- [ ] The profile used through RecompLauncher itself
+- [ ] The profile used through RecompLauncher itself; [five features](LAUNCHER.md) are claimed and tested without it
 - [ ] RecompLauncher card with at least 5 of 6 features
 - [ ] The test by hand

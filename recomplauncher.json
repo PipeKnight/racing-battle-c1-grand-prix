@@ -10,12 +10,12 @@
     "check": {"iso9660": "BUILD.DAT", "ids": ["SLPM-65897"]}
   }],
   "prepare": {
-    "program": ["RacingBattle-Windows-x64.exe", "RacingBattle-Linux-x64.AppImage", "RacingBattle.app"],
+    "program": ["RacingBattle-Windows-x64.exe", "RacingBattle-Linux-x64.AppImage", "AppRun", "RacingBattle.app"],
     "args": ["--prepare", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
     "label": "Compile the game from your disc and prepare its vector programs"
   },
   "start": {
-    "program": ["RacingBattle-Windows-x64.exe", "RacingBattle-Linux-x64.AppImage", "RacingBattle.app"],
+    "program": ["RacingBattle-Windows-x64.exe", "RacingBattle-Linux-x64.AppImage", "AppRun", "RacingBattle.app"],
     "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
   },
   "settings": [

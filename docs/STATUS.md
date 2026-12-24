@@ -1,5 +1,26 @@
 # Status
 
+## 2026-12-24 · Pedal pressure and the release build
+
+**Pedals.** The game reads how hard Cross and Square are pressed. I held each at a fixed
+pressure for 90 frames on Tsukuba's straight, starting at 76 km/h, and then let go
+(`tools/pilot.py`, test hook). Speed in km/h after 87 frames:
+
+| Pressure of 255 | 0, 20 | 24 | 40 | 60 | 80 | 96 | 100 to 255 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Accelerator | 65.9 | 73.1 | 78.3 | 84.7 | 91.0 | 91.7 | 91.9 |
+| Brake | 65.9 | 60.0 | 51.6 | 41.7 | 31.4 | 23.0 | 22.6 |
+
+Both react from about 24 and are full at about 97; after release the car rolls on. A
+trigger therefore uses only part of its travel for now.
+
+**Release build.** A manual start of the package workflow with a version builds the files
+without "-dev", collects them with their checksums, attests where they come from and
+verifies that. It publishes nothing. The version stands in `tools/package.py` only. The
+launcher profile now lies at the top of the AppImage and the tarball too; RecompLauncher
+does not read a copy that is only in the repository. [LAUNCHER.md](LAUNCHER.md) lists the
+launcher features with their evidence.
+
 ## 2026-12-24 · Winning a drift battle
 
 Quest Mode, day 1, DP battle on Tsukuba against the first of four rivals, Fairlady Z.
