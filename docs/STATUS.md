@@ -1,5 +1,28 @@
 # Status
 
+## 2026-12-24 · Packages and the player's setup
+
+The packaging of my Bomberman Kart port (f472002) now builds this game's packages, with
+a setup, an entry program per system and `recomplauncher.json`. Checked on Linux from the
+files that go into the packages:
+
+- The packaged tools build and run a small made-up program, reuse its vector programs on
+  the next start and pass the controller tests for the classic, racing trigger and wheel
+  layouts.
+- The setup refuses a wrong image, translates and compiles the game from the disc and
+  plays unseen into the first time attack, which prepares 36 vector programs. That took
+  about 11 minutes with four compile jobs on a busy server.
+- The prepared game starts with every setting of the launcher file, for 150 frames each,
+  without a real screen. Card and key settings are where the file says.
+
+The first try stopped in the setup: without a memory card the game waits at a question,
+so the race was never reached. The setup now uses a blank card of its own, which it
+deletes afterwards.
+
+Not checked yet: the finished packages of all three systems, the launcher itself, and
+anything on Windows or macOS. Races use more vector programs than the setup prepares;
+those are compiled while playing.
+
 ## 2026-12-24 · Speed on slow cores
 
 `tools/measure_race.py`, 600 frames of the race start on Suzuka East with six cars,

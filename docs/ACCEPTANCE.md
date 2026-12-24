@@ -1,6 +1,7 @@
 # Acceptance
 
-Open unless ticked. Evidence is in [STATUS.md](STATUS.md).
+Open unless ticked. Evidence is in [STATUS.md](STATUS.md). What a person has to judge
+is listed in [HAND-TEST.md](HAND-TEST.md).
 
 - [x] Disc identified: boot program, revision, video mode, modules, SHA-256
 - [ ] Translation without rejected seeds or unsupported instructions
