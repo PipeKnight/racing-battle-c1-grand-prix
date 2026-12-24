@@ -43,11 +43,27 @@ for their scale.
 | 2x, eight | 14.2 | 14.3 | 16.0 | 16.5 | 18.7 |
 | 2x, two | 14.8 | 14.6 | 18.5 | 26.3 | 27.2 |
 
-So this scene reaches 60 frames a second there, with some long frames on two cores.
-It is one scene, without a window, sound device or weak graphics card. The heaviest
-scene has not been measured, and the cause of the long frames is open. The build
-leaves out a second picture SDL draws only where there is no screen
-(`no-sdl-picture.patch`, a test aid that is off for players).
+The long frames on two cores had no known cause at that time.
+
+**The C1 start with six cars** (`--scene c1`), measured later the same day with the runner
+the package itself builds, on the same cores and the same card. Two frame-by-frame passes
+each; all runs ended in the same machine state for their scale.
+
+| Scale, cores | Mean | 99 % | Longest |
+| --- | --- | --- | --- |
+| 1x, eight | 12.7 | 13.7 / 14.1 | 16.8 / 14.4 |
+| 1x, two | 12.8 | 14.0 / 13.5 | 14.2 / 13.7 |
+| 2x, eight | 12.7 | 15.7 / 15.4 | 16.0 / 16.1 |
+| 2x, two | 14.0 | 15.7 / 14.9 | 15.9 / 15.7 |
+
+One frame of 4,800 took longer than 16.7 ms. Two cores had no long frames here, so those
+on Suzuka came most likely from other work on that computer; Suzuka was not measured
+again. At 2x the margin is small: the longest frames leave less than 1 ms.
+
+Limits: 600 frames of two race starts, without a window, a sound device or a weak graphics
+card. Later parts of a race, rain and replays have not been measured. The build leaves out
+a second picture SDL draws only where there is no screen (`no-sdl-picture.patch`, a test
+aid that is off for players).
 
 ## 2026-12-24 · Winning a race on the C1
 
