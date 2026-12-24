@@ -92,8 +92,14 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File local/check/support/portable.ps1 -Dir $tools
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - name: Build and run the packaged runtime with a made-up program
+      - name: Build and run the packaged runtime with a made-up program (Linux, macOS)
+        if: runner.os != 'Windows'
         run: python -B tools/check_package.py local/check/support
+      - name: Build and run the packaged runtime with a made-up program, using the player's Python (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP\rb-tools\python\python.exe" -B tools/check_package.py local/check/support
       - uses: actions/upload-artifact@v7
         with:
           name: RacingBattle-${{ runner.os }}-${{ runner.arch }}

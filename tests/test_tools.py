@@ -86,6 +86,16 @@ class Player(unittest.TestCase):
         """The icon lies behind the archive in the EXE, and Python looks for the archive's end only in the last 64 KB."""
         self.assertLess((ROOT / "packaging/icon.ico").stat().st_size, 32_000, "store the images of 64 pixels and more as PNG")
 
+    def test_packaged_scripts_start_with_the_portable_python(self):
+        """The Python that Windows players get does not look for modules beside a script; -I does the same here."""
+        import package
+        scripts = [name for name in package.TOOLS if name.endswith(".py")]
+        self.assertIn("tools/build.py", scripts)
+        for name in scripts:
+            with self.subTest(name):
+                result = subprocess.run([sys.executable, "-I", "-B", ROOT / name, "--help"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_versions_agree(self):
         version = next(line.split('"')[1] for line in (ROOT / "tools/package.py").read_text(encoding="utf-8").splitlines() if line.startswith("VERSION"))
         self.assertIn(f'AssemblyInformationalVersion("{version}")', (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
