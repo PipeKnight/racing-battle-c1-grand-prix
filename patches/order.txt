@@ -72,3 +72,8 @@ test-driver.patch
 vu-kick-store.patch
 test-skip-draw.patch
 load-pads.patch
+held-textures.patch
+live-sse41.patch
+texel-rounding.patch
+build-simd.patch
+state-version-message.patch

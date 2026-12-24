@@ -1,5 +1,32 @@
 # Status
 
+## 2026-12-24 · Shared fixes and processor choice
+
+Taken over from the sister projects: `held-textures.patch`, `live-sse41.patch`,
+`texel-rounding.patch` and `state-version-message.patch`. `build-simd.patch` lets
+the build choose AVX2, SSE4.1 or SSE2 for the PC that builds; `PS2_SIMD` forces
+one. Compared on four scenes: power-on to the C1, 2,100 frames of the race start
+on Suzuka East, its finish, and 260 frames of the start with full drawing.
+
+| Builds | Pictures | Sound and saved machine |
+| --- | --- | --- |
+| before, and with everything except the texel fix | 246 of 246 identical | identical |
+| AVX2 against SSE4.1 and against SSE2 | 246 of 246 identical each | identical |
+| before, and with the texel fix | 180 of 246 identical | sound identical; saved machine identical, but for one pixel of picture memory in the scene with full drawing |
+
+So the texel fix alone changes the picture, by at most 442 pixels a frame. It is
+an improvement: PRESS START BUTTON on the title had ragged letters and is clean,
+and stray pixels at the loading dot and at GO are gone.
+
+On the race start the graphics card and the software renderer differ in about
+0.03 % of the pixels, mainly in two rows of small print under the display. The
+texel fix does not change that; the cause is open.
+
+**Timing script.** `tools/measure_race.py` once compared runs that were not the
+same: its frame-stamp run started without the accelerator held. That is fixed,
+and 48 runs in four passes ended in the same saved machine for their scale.
+Figures from a quiet machine are still missing.
+
 ## 2026-12-24 · Money and car setup after a full restart
 
 After the race on Suzuka East I changed the front tyres in Setting 1 from SM to
