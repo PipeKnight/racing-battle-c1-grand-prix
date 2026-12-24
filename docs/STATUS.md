@@ -1,5 +1,25 @@
 # Status
 
+## 2026-12-24 · Speed on slow cores
+
+`tools/measure_race.py`, 600 frames of the race start on Suzuka East with six cars,
+on the efficiency cores of an otherwise nearly idle Linux PC with a strong graphics
+card. 60 frames a second leave 16.7 ms. All 12 runs ended in the same machine state
+for their scale.
+
+| Scale, cores | Mean | Median | 95 % | 99 % | Longest |
+| --- | --- | --- | --- | --- | --- |
+| 1x, eight | 12.5 | 12.5 | 14.2 | 14.6 | 15.7 |
+| 1x, two | 12.8 | 12.8 | 14.6 | 19.4 | 24.5 |
+| 2x, eight | 14.2 | 14.3 | 16.0 | 16.5 | 18.7 |
+| 2x, two | 14.8 | 14.6 | 18.5 | 26.3 | 27.2 |
+
+So this scene reaches 60 frames a second there, with some long frames on two cores.
+It is one scene, without a window, sound device or weak graphics card. The heaviest
+scene has not been measured, and the cause of the long frames is open. The build
+leaves out a second picture SDL draws only where there is no screen
+(`no-sdl-picture.patch`, a test aid that is off for players).
+
 ## 2026-12-24 · Winning a race on the C1
 
 Quest Mode, day 2, RP battle on the outer C1: one lap from sixth and last on the
@@ -44,7 +64,7 @@ texel fix does not change that; the cause is open.
 **Timing script.** `tools/measure_race.py` once compared runs that were not the
 same: its frame-stamp run started without the accelerator held. That is fixed,
 and 48 runs in four passes ended in the same saved machine for their scale.
-Figures from a quiet machine are still missing.
+The figures are above.
 
 ## 2026-12-24 · Money and car setup after a full restart
 

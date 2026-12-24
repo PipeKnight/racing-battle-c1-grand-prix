@@ -35,7 +35,7 @@ def run(args, scale, cpus, stamps=False, warm=False):
                    "--misses", folder / "misses.txt", "--save-state", f"{last + 3}:{folder / 'end.state'}"]
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
         env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(GAME / "vu-live"), PS2_VU_CXX=shutil.which("clang++") or "",
-                   PS2_SCALE=str(scale), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+                   PS2_SCALE=str(scale), PS2_NO_SDL_PICTURE="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         if warm:  # wait for every vector program instead of going on without it
             env["PS2_VU_LIVE_DRAIN"] = "1"
         env.update({"PS2_GS": "software"} if args.gs == "software" else {"PS2_GS": "gpu", "PS2_GPU_BACKEND": "vulkan"})
