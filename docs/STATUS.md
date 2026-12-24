@@ -1,5 +1,32 @@
 # Status
 
+## 2026-12-24 · A full lap of the C1
+
+**Lap.** Challenge Mode, Time Attack, outer C1 course, dry, Lancer Evolution VIII
+GSR, automatic gears. `tools/pilot.py` drove with cross, square and the left
+stick only. Lap 1 was recorded as **5'21"443**, with sections at 0'46"266,
+2'53"316 and 4'09"932 and the lap counter moving to 02/09. The car touched no
+wall and no run met missing code.
+
+**Course line.** The game keeps the centre line in memory as 72-byte records
+about 10 m apart. `tools/road.py` chains the sections to a closed loop of
+13,182 m. The car's centre is at `0x17C93C0` in this mode.
+
+**Stick.** Up to 32 units from the centre have no effect. The car starts to turn
+about half a second after the stick moves.
+
+**Vector packets.** `vu-deferred-kick.patch` comes from Kaido Battle 2. On one
+saved state 0.5–1 % of the pixels change. Without it a bright wedge lies along
+the guard rail, with it the rail is evenly lit.
+
+**Test switch.** `PS2_TEST_DRAW_EVERY=60` draws only around captures. On 2,000
+frames of the C1 the inputs, the cycle count and all 33 captures were identical
+to a full run, in 70 seconds and not 9.5 minutes. It is inactive without the
+variable.
+
+**Code boundary.** Builds before and after the corrected code range gave 70 of
+70 identical captures up to the start of the lap.
+
 ## 2026-12-23 · Boots, menus work, first drive on the C1
 
 Headless Linux runner, software renderer, interpreted vector code. Every
@@ -29,7 +56,7 @@ movie, title, main menu, Challenge Mode, brand, car and colour selection,
 Challenge home, course and weather selection, paddock, loading, rolling start,
 countdown and HUD on the outer C1 course in a Lancer Evolution VIII.
 
-**Not seen yet:** a finished lap, opponents, Quest Mode, a drift event, saving,
+**Not seen at that point:** a finished lap, opponents, Quest Mode, a drift event, saving,
 replays, the graphics card renderer, sound.
 
 ## Reproduce
