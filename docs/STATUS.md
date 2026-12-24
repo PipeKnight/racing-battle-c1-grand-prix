@@ -19,8 +19,14 @@ The first try stopped in the setup: without a memory card the game waits at a qu
 so the race was never reached. The setup now uses a blank card of its own, which it
 deletes afterwards.
 
-Not checked yet: the finished packages of all three systems, the launcher itself, and
-anything on Windows or macOS. Races use more vector programs than the setup prepares;
+[Run 51611054246](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51611054246)
+built the packages of all three systems from commit 79db297. Each entry program starts,
+lists its options and refuses a wrong image; the packaged runtime builds and runs the
+made-up program; the launcher file fits RecompLauncher's schema; and all packages hold
+the same sources. A first run failed on Windows only: the icon was so large that Python
+no longer recognised the program as an archive. It is smaller now, with a test.
+
+Not checked yet: the launcher itself, and the game from a disc on Windows or macOS. Races use more vector programs than the setup prepares;
 those are compiled while playing.
 
 ## 2026-12-24 · Speed on slow cores

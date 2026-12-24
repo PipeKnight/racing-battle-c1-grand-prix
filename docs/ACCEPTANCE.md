@@ -15,5 +15,9 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
 - [ ] Picture at 1× and higher scales; chase, bumper and mirror views
 - [ ] Sound during a race, without gaps
 - [ ] Classic pad, pressure-sensitive throttle and brake, racing triggers
-- [ ] Windows x64, Linux x64 and macOS arm64 packages from one commit
+- [x] Windows x64, Linux x64 and macOS arm64 packages from one commit
+      ([run 51611054246](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51611054246), 79db297)
+- [ ] Setup from a disc and first start on a real Windows PC and a real Mac
+- [ ] The profile used through RecompLauncher itself
 - [ ] RecompLauncher card with at least 5 of 6 features
+- [ ] The test by hand
