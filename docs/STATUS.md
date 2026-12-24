@@ -5,8 +5,11 @@
 **Lap.** Challenge Mode, Time Attack, outer C1 course, dry, Lancer Evolution VIII
 GSR, automatic gears. `tools/pilot.py` drove with cross, square and the left
 stick only. Lap 1 was recorded as **5'21"443**, with sections at 0'46"266,
-2'53"316 and 4'09"932 and the lap counter moving to 02/09. The car touched no
-wall and no run met missing code.
+2'53"316 and 4'09"932 and the lap counter moving to 02/09. After retiring in
+lap 2 the result screen shows 05:21:443 with NEW, and the next attempt lists it
+as RECORD. The result also carries a HIT mark, so the game counted a contact.
+The driving log shows no sudden loss of speed and at most 3.7 m from the centre
+line; where the contact was is unknown. No run met missing code.
 
 **Course line.** The game keeps the centre line in memory as 72-byte records
 about 10 m apart. `tools/road.py` chains the sections to a closed loop of
