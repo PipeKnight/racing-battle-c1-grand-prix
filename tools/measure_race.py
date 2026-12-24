@@ -1,17 +1,19 @@
-"""Time a race start with the full field of six cars on Suzuka East, unpaced and without pictures.
+"""Time a race start with the full field of six cars on Suzuka East or the C1, unpaced and without pictures.
 
-    python3 -B tools/measure_race.py [--gs vulkan] [--cpus 12-19 --cpus 12-13] [--build local/backend/build/native-rbc1]
+    python3 -B tools/measure_race.py [--scene c1] [--gs vulkan] [--cpus 12-19 --cpus 12-13] [--build local/backend/build/native-rbc1]
 
 Resumes a local checkpoint on the grid and replays recorded pad input, at 1x and 2x scale. Runs before the first timed one are not
 counted; they are repeated until every vector program is compiled. Every run prints its line at once, and local/measure/ keeps a
 copy with the runner's own output. After the timed frames each run saves the machine: a different state from the first run of the
 same scale means different work, and a vector program compiled during a timed run spoils its figure. The script goes on in both
-cases, says so and ends with an error. "mean" is the runtime's own PS2_TIME figure. The percentiles come from one extra run in which this script takes the time at every video frame;
-that costs a little and is only comparable with itself. 60 frames a second need 16.7 ms. No window, scaling or sound device is
+cases, says so and ends with an error. "mean" is the runtime's own PS2_TIME figure. The percentiles come from extra runs in which this script takes the time at every video frame;
+that costs a little and is only comparable with itself. Those runs also name their slowest frames: the same ones each time point at
+the game's own work, others at the computer. 60 frames a second need 16.7 ms. No window, scaling or sound device is
 involved, so a real game has more to do. Nothing here is evidence unless the cores and the graphics card are otherwise idle; the
 load average is printed for that reason. The method is that of Enthusia Professional Racing's script of the same name.
 """
 import argparse
+import gzip
 import hashlib
 import os
 from pathlib import Path
@@ -24,6 +26,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "local/backend/games/rbc1"
+# name: (checkpoint on the grid, recorded pad, first frame timed)
+SCENES = {"suzuka": ("local/keep/suzuka-start.state", "tests/suzuka-race.inputs", 17300), "c1": ("local/keep/c1-start.state", "tests/c1-race.inputs.gz", 6000)}
 
 
 def run(args, scale, cpus, stamps=False, warm=False):
@@ -39,7 +43,8 @@ def run(args, scale, cpus, stamps=False, warm=False):
         if warm:  # wait for every vector program instead of going on without it
             env["PS2_VU_LIVE_DRAIN"] = "1"
         env.update({"PS2_GS": "software"} if args.gs == "software" else {"PS2_GS": "gpu", "PS2_GPU_BACKEND": "vulkan"})
-        rows = [tuple(map(int, line.split())) for line in args.inputs.read_text().splitlines()]
+        data = args.inputs.read_bytes()
+        rows = [tuple(map(int, line.split())) for line in (gzip.decompress(data) if args.inputs.suffix == ".gz" else data).decode().splitlines()]
         rows = [row for row in rows if row[0] <= last + 5]
         for (frame, buttons, stick), end in zip(rows, [row[0] for row in rows[1:]] + [last + 6]) if not stamps else ():
             command += ["--axis", f"{frame}:lx:{stick}:{end - frame}"]
@@ -69,7 +74,8 @@ def run(args, scale, cpus, stamps=False, warm=False):
                 runner.wait(args.limit)
             except subprocess.TimeoutExpired:
                 runner.kill()
-                raise SystemExit(f"A run took more than {args.limit} s; the lines above are complete") from None
+                tail = log.read_text(errors="replace")[-1500:]
+                raise SystemExit(f"{tail}\nA run took more than {args.limit} s; its last output is above, the lines before it are complete") from None
         text = log.read_text(errors="replace")
         state = hashlib.sha256((folder / "end.state").read_bytes()).hexdigest()[:12] if (folder / "end.state").exists() else "none"
     args.raw.write(f"\n===== {scale}x, cores {cpus}, {'warm-up' if warm else 'stamps' if stamps else 'timed'}, state {state}\n{text}")
@@ -78,10 +84,12 @@ def run(args, scale, cpus, stamps=False, warm=False):
     if not cycles:
         raise SystemExit(f"Unexpected halt\n{text[-800:]}")
     if stamps:
-        steps = sorted((times[f + 1] - times[f]) * 1000 for f in range(args.first, last) if f in times and f + 1 in times)
-        if len(steps) != args.frames:
+        took = {f: (times[f + 1] - times[f]) * 1000 for f in range(args.first, last) if f in times and f + 1 in times}
+        if len(took) != args.frames:
             raise SystemExit(f"Frames are missing\n{text[-800:]}")
-        result = [steps[int(len(steps) * share)] for share in (0.5, 0.95, 0.99)] + [steps[-1]]
+        args.raw.write("ms per frame: " + " ".join(f"{f}:{ms:.1f}" for f, ms in took.items()) + "\n")
+        steps, slow = sorted(took.values()), sorted(took, key=took.get)[-6:]
+        result = [steps[int(len(steps) * share)] for share in (0.5, 0.95, 0.99)] + [steps[-1], ", ".join(map(str, sorted(slow)))]
     else:
         took = re.search(r"\[time\] frames .*?: ([\d.]+) ms", text)
         if not took:
@@ -95,14 +103,17 @@ def main():
     parser.add_argument("--gs", choices=("software", "vulkan"), default="vulkan")
     parser.add_argument("--cpus", action="append", help="cores for taskset; may be given more than once")
     parser.add_argument("--scale", type=int, action="append", help="may be given more than once; 1 and 2 if left out")
-    parser.add_argument("--first", type=int, default=17300, help="first frame timed")
+    parser.add_argument("--scene", choices=SCENES, default="suzuka", help="sets --state, --inputs and --first")
+    parser.add_argument("--first", type=int, help="first frame timed")
     parser.add_argument("--frames", type=int, default=600)
     parser.add_argument("--repeat", type=int, default=2)
     parser.add_argument("--limit", type=int, default=120, help="seconds before a run is stopped")
-    parser.add_argument("--state", type=lambda p: Path(p).resolve(strict=True), default=ROOT / "local/keep/suzuka-start.state")
-    parser.add_argument("--inputs", type=Path, default=ROOT / "tests/suzuka-race.inputs", help="rows of FRAME BUTTONS STICK")
+    parser.add_argument("--state", type=lambda p: Path(p).resolve(strict=True))
+    parser.add_argument("--inputs", type=Path, help="rows of FRAME BUTTONS STICK")
     parser.add_argument("--build", type=lambda p: Path(p).resolve(strict=True), default=ROOT / "local/backend/build/native-rbc1")
     args = parser.parse_args()
+    state, inputs, first = SCENES[args.scene]
+    args.state, args.inputs, args.first = args.state or (ROOT / state).resolve(strict=True), args.inputs or ROOT / inputs, args.first or first
     cores = args.cpus or ["12-19", "12-13"]
     began, spoiled = time.monotonic(), []
     folder = ROOT / "local/measure"
@@ -124,13 +135,13 @@ def main():
                 raise SystemExit("Vector programs are still being compiled after four warm-up runs")
             first = None
             for cpus in cores:
-                for number in range(args.repeat + 1):
-                    stamps = number == args.repeat
+                for number in range(args.repeat + 2):
+                    stamps = number >= args.repeat
                     result, compiled, cycles, state = run(args, scale, cpus, stamps=stamps)
                     first = first or state
                     fault = "; A VECTOR PROGRAM WAS COMPILED" * compiled + "; DIFFERENT STATE" * (state != first or state == "none")
-                    figure = "50 % {:.1f}, 95 % {:.1f}, 99 % {:.1f}, longest {:.1f} ms".format(*result) if stamps else f"mean {result:.2f} ms per frame"
-                    say(f"Suzuka East start, {scale}x, cores {cpus}: {figure} | {cycles} cycles, state {state}{fault}")
+                    figure = "50 % {:.1f}, 95 % {:.1f}, 99 % {:.1f}, longest {:.1f} ms, slowest frames {}".format(*result) if stamps else f"mean {result:.2f} ms per frame"
+                    say(f"{args.scene} start, {scale}x, cores {cpus}: {figure} | {cycles} cycles, state {state}{fault}")
                     if fault:
                         spoiled.append(fault)
         say(f"{time.monotonic() - began:.0f} s in all, load average after {os.getloadavg()[0]:.1f}, " +
