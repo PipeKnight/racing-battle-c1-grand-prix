@@ -26,6 +26,12 @@ made-up program; the launcher file fits RecompLauncher's schema; and all package
 the same sources. A first run failed on Windows only: the icon was so large that Python
 no longer recognised the program as an archive. It is smaller now, with a test.
 
+[Run 51620716345](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51620716345)
+on 6f67eb3 corrects a fault the first one did not show: on Windows the setup would have
+stopped before translating the game, because the small Python that players get does not
+find a script's neighbours by itself. The Windows job now builds and runs the made-up
+program with that same Python, and a unit test starts every packaged script that way.
+
 Not checked yet: the launcher itself, and the game from a disc on Windows or macOS. Races use more vector programs than the setup prepares;
 those are compiled while playing.
 
