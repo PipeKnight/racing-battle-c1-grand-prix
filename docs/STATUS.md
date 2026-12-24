@@ -1,5 +1,16 @@
 # Status
 
+## 2026-12-24 · Quest Mode, first event
+
+New Game: intro film, garage, a Nissan Fairlady Z Version ST for 4,927,000 of
+5,000,000 CP, driving aids, then the C licence test: one lap of Tsukuba from the
+pit lane. `tools/pilot.py` drove it in about 1'21 and the game reported ATTACK
+FINISHED and "Obtained C Class License!", then opened the first battle field.
+
+The driver now reads the car's position at `0x632480`, which stays fixed in
+Challenge Mode and Quest Mode. `0x17C93C0` below is on the heap and moves.
+Tsukuba's centre line is stored like the C1's with points every 2.5 m, 2,113 m.
+
 ## 2026-12-24 · A full lap of the C1
 
 **Lap.** Challenge Mode, Time Attack, outer C1 course, dry, Lancer Evolution VIII

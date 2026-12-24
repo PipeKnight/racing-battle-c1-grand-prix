@@ -1,6 +1,7 @@
 """Read the course's centre line from a guest memory dump and write it as one lap: x z half-width, one point per line.
 
-The course is stored as sections of 72-byte records about 10 m apart, each starting with the floats x, y, z, half-width.
+The course is stored as sections of 72-byte records at an even spacing (10 m on
+the C1, 2.5 m on Tsukuba), each starting with the floats x, y, z, half-width.
 """
 import argparse
 from pathlib import Path
@@ -15,9 +16,10 @@ def sections(path, shortest):
     data = np.where(np.isfinite(data) & (np.abs(data) < 2e4), data, 1e9).astype("f4")
     step = np.hypot(data[STRIDE:-3] - data[:-STRIDE - 3], data[STRIDE + 2:-1] - data[2:-STRIDE - 1])
     width = data[3:-STRIDE]
-    good = (step > 7) & (step < 13) & (width > 2) & (width < 20)
+    good = (step > 1.5) & (step < 25) & (width > 2) & (width < 40)
     for phase in range(STRIDE):
-        column = good[phase::STRIDE]
+        column, length = good[phase::STRIDE], step[phase::STRIDE]
+        column[1:] &= np.abs(length[1:] - length[:-1]) < 0.4 * length[1:]
         edge = np.diff(np.concatenate(([0], column.view("i1"), [0])))
         for a, b in zip(np.nonzero(edge == 1)[0], np.nonzero(edge == -1)[0]):
             if b - a >= shortest:

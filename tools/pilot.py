@@ -1,7 +1,8 @@
 """Test driver for the PS2_DRIVE hook (patches/test-driver.patch). tools/probe.py --pilot starts it.
 
 snap FIRST LAST STEP   hold the accelerator and save guest memory every STEP frames, to find addresses
-race LINE [LATERAL]    follow LINE from tools/road.py; LATERAL is the cornering limit in m/s2
+race LINE [LATERAL] [TIGHT]   follow LINE from tools/road.py; LATERAL is the cornering limit in m/s2,
+                       TIGHT 1 smooths less, for circuits with hairpins
 step FIRST STICK...    from FIRST on hold each stick value for 40 frames and log position and heading, to measure steering
 """
 import math
@@ -9,8 +10,8 @@ from pathlib import Path
 import struct
 import sys
 
-# SLPM-65897 v1.03, Challenge Mode: centre of the player's car, floats x, y, z in metres.
-CAR = 0x17C93C0
+# SLPM-65897 v1.03: a point above the player's car, floats x, y, z in metres. Fixed in Challenge Mode and Quest Mode.
+CAR = 0x632480
 TRIANGLE, CROSS, SQUARE = 1 << 12, 1 << 14, 1 << 15
 
 
@@ -35,7 +36,7 @@ def snap(hook, folder, first, last, step):
     while (frame := hook.frame()) is not None:
         if first <= frame <= last and (frame - first) % step == 0:
             (folder / f"ram_{frame:05d}.bin").write_bytes(hook.read(0, 32 << 20))
-        hook.pad(CROSS)
+        hook.pad(CROSS if frame > first - 200 or frame % 40 < 6 else 0)
 
 
 def step(hook, folder, first, *sticks):
@@ -52,18 +53,24 @@ def step(hook, folder, first, *sticks):
 
 
 class Line:
-    """The closed centre line, smoothed over 50 m and resampled to about 5 m."""
-    def __init__(self, path, lateral):
-        raw = [tuple(map(float, row.split())) for row in Path(path).read_text().splitlines()]
-        n = len(raw)
-        soft = [tuple(sum(raw[(i + k) % n][c] for k in range(-2, 3)) / 5 for c in (0, 1)) for i in range(n)]
-        self.points = [((a[0] * (2 - h) + b[0] * h) / 2, (a[1] * (2 - h) + b[1] * h) / 2)
-                       for a, b in zip(soft, soft[1:] + soft[:1]) for h in (0, 1)]
-        self.n = len(self.points)
-        self.gap = [math.dist(self.points[i], self.points[(i + 1) % self.n]) for i in range(self.n)]
+    """The closed centre line, resampled to 5 m and smoothed over 50 m, or 20 m with tight."""
+    def __init__(self, path, lateral, tight):
+        raw = [tuple(map(float, row.split()))[:2] for row in Path(path).read_text().splitlines()]
+        raw.append(raw[0])
+        even, left = [], 0.0
+        for a, b in zip(raw, raw[1:]):
+            length = math.dist(a, b)
+            while left < length:
+                even.append((a[0] + (b[0] - a[0]) * left / length, a[1] + (b[1] - a[1]) * left / length))
+                left += 5
+            left -= length
+        n = self.n = len(even)
+        k, w = (2, 3) if tight else (5, 6)
+        self.points = [tuple(sum(even[(i + j) % n][c] for j in range(-k, k + 1)) / (2 * k + 1) for c in (0, 1)) for i in range(n)]
+        self.gap = [math.dist(self.points[i], self.points[(i + 1) % n]) for i in range(n)]
         self.top = []
-        for i in range(self.n):
-            a, b, c = self.points[i - 6], self.points[i], self.points[(i + 6) % self.n]
+        for i in range(n):
+            a, b, c = self.points[i - w], self.points[i], self.points[(i + w) % n]
             turn = math.remainder(math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0]), math.tau)
             self.top.append(min(80.0, math.sqrt(lateral * (math.dist(a, b) + math.dist(b, c)) / 2 / max(1e-4, abs(turn)))))
         self.at = None
@@ -91,9 +98,9 @@ class Line:
         return best
 
 
-def race(hook, folder, path, lateral=8):
+def race(hook, folder, path, lateral=8, tight=0):
     """The stick ignores about 34 units, then turns the car about half a second later. So aim from where the car will be."""
-    line, last, yaw, rate, stuck, back, held = Line(path, float(lateral)), None, None, 0.0, 0, 0, None
+    line, last, yaw, rate, stuck, back, held, moved = Line(path, float(lateral), int(tight)), None, None, 0.0, 0, 0, None, False
     with open(folder / "inputs.txt", "w") as inputs, open(folder / "pilot.txt", "w") as out:
         while (frame := hook.frame()) is not None:
             x, _, z = struct.unpack("<3f", hook.read(CAR, 12))
@@ -115,7 +122,8 @@ def race(hook, folder, path, lateral=8):
                 if amount >= 1:
                     stick = round(128 + math.copysign(min(127, 34 + amount), wish))
             buttons = SQUARE if v > limit + 2 else CROSS if v < limit else 0
-            stuck = stuck + 1 if v < 1.5 else 0
+            moved = moved or v > 8
+            stuck = stuck + 1 if moved and v < 1.5 else 0
             if stuck > 90:
                 stuck, back = 0, 90
             if back:
