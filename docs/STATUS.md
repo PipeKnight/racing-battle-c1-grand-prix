@@ -1,5 +1,19 @@
 # Status
 
+## 2026-12-24 · Version 0.1.0
+
+[Version 0.1.0](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.0) is out, built from 9a4a82c. I tested exactly
+those files on Linux before they were published:
+
+- All checksums match. The packages for Windows, Linux and macOS carry the cover as their
+  icon and the runtime source I had tested.
+- The AppImage set the game up from my disc in 17 minutes on a busy server, with 47 vector
+  programs ready, and refused a wrong file.
+- Every setting of the launcher profile starts the game, and saves lie where the profile
+  says. The tarball holds the same files and starts the finished build.
+
+I did not run the Windows and macOS packages with the game.
+
 ## 2026-12-24 · A game that slowed to 0.3 pictures a second
 
 **What happened.** On Linux with an NVIDIA card some starts ran at about 0.3 pictures a
