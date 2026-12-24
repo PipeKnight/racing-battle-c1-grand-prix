@@ -4,6 +4,10 @@ snap FIRST LAST STEP   hold the accelerator and save guest memory every STEP fra
 race LINE [LATERAL] [TIGHT]   follow LINE from tools/road.py; LATERAL is the cornering limit in m/s2,
                        TIGHT 1 smooths less, for circuits with hairpins. Finds the other cars after the start,
                        keeps to a free lane and slows down behind a car it cannot pass
+drift LINE [ANGLE] [ENTRY]   follow LINE and slide through its bends: handbrake until the car is across its path, then hold
+                       ANGLE degrees with the wheel; ENTRY is the speed at which a bend is entered, in percent of the race speed
+hold FIRST BUTTONS STICK LENGTH   from FIRST on hold a pad for LENGTH frames, then only the accelerator; saves guest memory
+                       before, at the end and 30 frames later, to find out what a button does
 step FIRST STICK...    from FIRST on hold each stick value for 40 frames and log position and heading, to measure steering
 """
 import math
@@ -13,9 +17,12 @@ import sys
 
 # SLPM-65897 v1.03: a point above the player's car, floats x, y, z in metres. Fixed in Challenge Mode and Quest Mode.
 CAR = 0x632480
+# Where the player's car points: floats x, y, z of a unit vector. It differs from the direction of travel in a slide.
+NOSE = 0x635860
 # The six cars of a race are records of this size on the heap, the player's first, each with the same point of its car.
 CARS, CAR_SIZE = 6, 0x14A0
 TRIANGLE, CROSS, SQUARE = 1 << 12, 1 << 14, 1 << 15
+HANDBRAKE = 1 << 9  # R2
 
 
 class Hook:
@@ -40,6 +47,16 @@ def snap(hook, folder, first, last, step):
         if first <= frame <= last and (frame - first) % step == 0:
             (folder / f"ram_{frame:05d}.bin").write_bytes(hook.read(0, 32 << 20))
         hook.pad(CROSS if frame > first - 200 or frame % 40 < 6 else 0)
+
+
+def hold(hook, folder, first, buttons, stick, length):
+    with open(folder / "hold.txt", "w") as out:
+        while (frame := hook.frame()) is not None:
+            if frame in (first - 1, first + length, first + length + 30):
+                (folder / f"ram_{frame:05d}.bin").write_bytes(hook.read(0, 32 << 20))
+            x, _, z = struct.unpack("<3f", hook.read(CAR, 12))
+            out.write(f"{frame} {x:.3f} {z:.3f}\n")
+            hook.pad(*((buttons, stick) if first <= frame < first + length else (CROSS, 128)))
 
 
 def step(hook, folder, first, *sticks):
@@ -200,9 +217,57 @@ def race(hook, folder, path, lateral=8, tight=0):
                 out.flush()
 
 
+def drift(hook, folder, path, angle=30, entry=115):
+    line, last, held, course, slip, sliding, stuck = Line(path, 9.0, 1), None, None, None, 0.0, 0, 0
+    pull = 0
+    with open(folder / "inputs.txt", "w") as inputs, open(folder / "pilot.txt", "w") as out:
+        while (frame := hook.frame()) is not None:
+            x, _, z = struct.unpack("<3f", hook.read(CAR, 12))
+            nx, _, nz = struct.unpack("<3f", hook.read(NOSE, 12))
+            me, nose = (x, z), math.atan2(nz, nx)
+            v = min(math.dist(me, last) * 60, 120) if last else 0.0
+            course = math.atan2(z - last[1], x - last[0]) if last and v > 3 else nose
+            before, slip, last = slip, math.remainder(nose - course, math.tau) if v > 5 else 0.0, me
+            spin = max(-4.0, min(4.0, (slip - before) * 60))
+            side, limit = line.locate(me), line.limit()
+            tx, tz = line.ahead(8 + 0.9 * v)
+            bend = math.remainder(math.atan2(tz - z, tx - x) - course, math.tau)  # how far the way ahead turns from the way of travel
+            fx, fz = line.ahead(12 + 1.6 * v)
+            gx, gz = line.ahead(16 + 1.6 * v)
+            turn = math.remainder(math.atan2(gz - fz, gx - fx) - course, math.tau)
+            if not sliding and v > 12 and abs(turn) > 0.45 and v < limit * entry / 100 + 3:
+                sliding, pull = (1 if turn > 0 else -1), 45
+            elif sliding and (v < 9 or turn * sliding < 0.12 and bend * sliding < 0.08):
+                sliding = 0
+            if sliding:
+                want = sliding * math.radians(max(8, min(angle + 12, angle + 60 * bend * sliding)))
+                push = 420 * (want - (slip + 0.22 * spin))
+                pull = pull - 1 if pull and slip * sliding < math.radians(angle * 0.6) else 0
+                buttons = CROSS | (HANDBRAKE if pull else 0)
+                if v > limit * 1.35 and not pull:
+                    buttons = 0
+            else:
+                push = 260 * (bend - slip - 0.15 * spin)
+                buttons = SQUARE if v > limit * entry / 100 + 2 else CROSS if v < limit * entry / 100 else 0
+            stick = round(128 + math.copysign(min(127, 34 + abs(push)), push)) if abs(push) > 2 else 128
+            stuck = stuck + 1 if v < 3 else 0
+            if stuck > 120:
+                buttons, stick = (TRIANGLE, 128) if stuck < 210 else (CROSS, 128)
+                stuck = 0 if stuck > 300 else stuck + 1
+            stick = max(0, min(255, stick))
+            hook.pad(buttons, stick)
+            if (buttons, stick) != held:
+                held = buttons, stick
+                inputs.write(f"{frame} {buttons} {stick}\n")
+            if frame % 10 == 0:
+                out.write(f"{frame} at {line.at}/{line.n} v {v * 3.6:.0f} limit {limit * 3.6:.0f} side {side:.1f} slip {math.degrees(slip):.0f} "
+                          f"bend {math.degrees(bend):.0f} turn {math.degrees(turn):.0f} slide {sliding} stick {stick} buttons {buttons:04x}\n")
+                out.flush()
+
+
 if __name__ == "__main__":
     folder, mode, *rest = sys.argv[1:]
     try:
-        {"snap": snap, "step": step, "race": race}[mode](Hook(Path(folder)), Path(folder), *(int(v) if v.isdigit() else v for v in rest))
+        {"snap": snap, "hold": hold, "step": step, "race": race, "drift": drift}[mode](Hook(Path(folder)), Path(folder), *(int(v) if v.isdigit() else v for v in rest))
     except (BrokenPipeError, ConnectionResetError):
         pass

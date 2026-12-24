@@ -5,7 +5,7 @@ compiles the game on your computer from your own disc and runs it in a window. I
 `SLPM-65897`, version 1.03, only. The game's menus are in Japanese.
 
 **There is no release and no download yet.** On Linux a test program has driven a time attack on the C1, a licence
-test and two races against five cars, and money, car setup and lap record survived a restart. All of that ran without
+test, two races against five cars and a drift battle, and money, car setup and lap record survived a restart. All of that ran without
 a window. Nobody has played it by hand, and Windows and macOS are untested. See [status](docs/STATUS.md) for what
 has been observed and [acceptance](docs/ACCEPTANCE.md) for what is open.
 

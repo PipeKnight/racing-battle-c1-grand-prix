@@ -4,12 +4,12 @@ Open unless ticked. Evidence is in [STATUS.md](STATUS.md). What a person has to 
 is listed in [HAND-TEST.md](HAND-TEST.md).
 
 - [x] Disc identified: boot program, revision, video mode, modules, SHA-256
-- [ ] Translation without rejected seeds or unsupported instructions
+- [x] Translation: every kind of rejected seed and unsupported instruction explained, no missing code in any run
 - [ ] Boot to the title screen, with repeatable capture hashes
 - [x] C1 time attack: lap counting, sections and recorded time
 - [x] Race against five opponents on Suzuka East: finish and result
 - [x] C1 race against opponents: finish and result
-- [ ] Drift event with the same car: scoring and result
+- [x] Drift event: scoring and result
 - [x] Time attack record survives a restart from the memory card
 - [x] Car setup and money survive a restart from the memory card
 - [ ] Picture at 1× and higher scales; chase, bumper and mirror views

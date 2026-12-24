@@ -1,5 +1,22 @@
 # Status
 
+## 2026-12-24 · Winning a drift battle
+
+Quest Mode, day 1, DP battle on Tsukuba against the first of four rivals, Fairlady Z.
+The game shows its film about the rules, starts the car rolling at 80 km/h and counts
+points while the car slides through two marked sections. It stops counting when the car
+leaves the road. The test driver won with 4,022 DP against the target of 4,000 in
+0'35"237. The result pays 96,000 + 3,000 + 4,000 = 103,000 CP, which takes the account
+from 73,000 to 176,000 CP, and the paddock then offers four of five attempts.
+
+`tools/pilot.py drift` drives it. R2 is the handbrake, and the direction the car points in
+lies at `0x635860`, so the driver can hold a slip angle: 22 degrees won, 30 and 38 degrees
+spun or slid off. `tests/drift-battle.inputs` holds the pad input alone, from a checkpoint
+in the event list. Replayed without the driver on a newer build it reaches the same score,
+time and result. 26 of 32 captures are identical; the other six differ in at most 118
+pixels, all but 46 of them by one level of 255. The newer build contains the texture
+rounding fix, which would explain that; I did not test it separately.
+
 ## 2026-12-24 · Packages and the player's setup
 
 The packaging of my Bomberman Kart port (f472002) now builds this game's packages, with
