@@ -1,7 +1,7 @@
-"""Read the course's centre line from a guest memory dump and write it as one lap: x z half-width, one point per line.
+"""Read the course's centre line from a guest memory dump and write it as one lap: x z width, one point per line.
 
 The course is stored as sections of 72-byte records at an even spacing (10 m on
-the C1, 2.5 m on Tsukuba), each starting with the floats x, y, z, half-width.
+the C1, 2.5 m on Tsukuba), each starting with the floats x, y, z, road width.
 """
 import argparse
 from pathlib import Path

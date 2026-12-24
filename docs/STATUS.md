@@ -1,5 +1,24 @@
 # Status
 
+## 2026-12-24 · Winning a race on the C1
+
+Quest Mode, day 2, RP battle on the outer C1: one lap from sixth and last on the
+grid against five cars, with the car, tyres and money loaded from the memory card
+after a cold boot. `tools/pilot.py` finished first after 5'52"949 with 72 of 100
+RP left. The result lists 301,800 CP and the total goes from 121,000 to 422,000 CP
+(again without the last hundreds). No missing code from the event list to the
+result menu.
+
+Two earlier attempts were lost. In the first the driver could not see the other
+cars, ran into them and the game ended the battle when the RP reached zero. In the
+second it was pinned against a wall. The driver now finds the six car records in
+memory (0x14A0 bytes apart, the player's first), keeps to a free lane and slows
+down behind a car it cannot pass. The fourth number of a course record is the full
+width of the road, not half of it.
+
+`tests/c1-race.inputs.gz` holds the pad input as rows of frame, buttons and stick,
+from the local saved state on the grid.
+
 ## 2026-12-24 · Shared fixes and processor choice
 
 Taken over from the sister projects: `held-textures.patch`, `live-sse41.patch`,

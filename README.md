@@ -3,8 +3,8 @@
 Early work on a native port of *Racing Battle: C1 Grand Prix* (Genki, 2005,
 Japan, `SLPM-65897`). It boots, the menus work and a
 car can be driven on the C1 course. A complete lap
-has been recorded and saved. A two-lap race against five cars
-on Suzuka East has been driven to its result. Nobody has played it with a
+has been recorded and saved. Races against five cars on Suzuka East and
+on the C1 have been driven to their results by a test program. Nobody has played it with a
 window, sound device and controller yet, and there is no download. See
 [status](docs/STATUS.md) and [acceptance](docs/ACCEPTANCE.md).
 
