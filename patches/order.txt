@@ -69,5 +69,5 @@ sdl-copy-ring.patch
 spu2-reverb-state.patch
 quick-audio.patch
 test-driver.patch
-vu-deferred-kick.patch
+vu-kick-store.patch
 test-skip-draw.patch

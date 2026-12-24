@@ -18,9 +18,14 @@ about 10 m apart. `tools/road.py` chains the sections to a closed loop of
 **Stick.** Up to 32 units from the centre have no effect. The car starts to turn
 about half a second after the stick moves.
 
-**Vector packets.** `vu-deferred-kick.patch` comes from Kaido Battle 2. On one
-saved state 0.5–1 % of the pixels change. Without it a bright wedge lies along
-the guard rail, with it the rail is evenly lit.
+**Vector packets.** The game changes the last vertex of a strip right after
+`XGKICK`, and the backend read the packet too early. `vu-kick-store.patch` from
+Kaido Battle 2 (c3233b3) fixes that. On one saved state on the C1, 0.5–1 % of the
+pixels change: without a patch a bright wedge lies along the guard rail, with it
+the rail is evenly lit. In a close-up of one car about 150 pixels change and the
+body is whole. Compiled and interpreted vector code give identical pictures in
+both scenes. It replaced `vu-deferred-kick.patch`, which removes body panels in
+Kaido's showroom; in these two scenes both patches give the same picture.
 
 **Test switch.** `PS2_TEST_DRAW_EVERY=60` draws only around captures. On 2,000
 frames of the C1 the inputs, the cycle count and all 33 captures were identical
