@@ -19,7 +19,14 @@ start of the same course. Without a card the field is empty.
 
 **Lap repeated in part.** After the change of the vector patch the driver ran the
 first 2,000 frames again: same inputs, same cycle count, 33 of 33 identical
-captures. The whole lap has been driven once and not replayed as plain input.
+captures.
+
+**Whole lap replayed from pad input alone.** `tests/c1-lap.inputs.gz` holds every
+button and stick value from power-on. A cold boot with it, without the driver and
+without reading game memory, gave the same 144,507,980,427 cycles over 29,400
+frames and all 74 captures of the original lap. The last 1,260 frames up to and
+over the finish line were run again with full drawing: 5'21"443 again, and the 4
+captures both runs share are identical.
 
 **Course line.** The game keeps the centre line in memory as 72-byte records
 about 10 m apart. `tools/road.py` chains the sections to a closed loop of

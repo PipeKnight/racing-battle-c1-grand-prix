@@ -71,3 +71,4 @@ quick-audio.patch
 test-driver.patch
 vu-kick-store.patch
 test-skip-draw.patch
+load-pads.patch
