@@ -1,5 +1,21 @@
 # Status
 
+## 2026-12-25 · No sound driver, and full screen without a window manager
+
+Three patches from my projects [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3) and
+[Enthusia Professional Racing](https://github.com/PipeKnight/enthusia-professional-racing), tested here on Linux:
+
+- `sound-driver.patch`: where SDL finds no usable sound driver, 0.1.0 stops at once. The game now
+  starts and plays 1,500 pictures of the opening without sound.
+- `silent-clock.patch`: without a sound device a light scene could run a little too fast. Here it
+  did not: the opening ran at 60.0 pictures a second before and after, so I have only seen that
+  the patch does no harm.
+- `fullscreen-guard.patch`: on X11 without a window manager, full screen now fills the display. Its
+  test measures the real window with and without a window manager; I have not looked at the
+  game itself in full screen.
+
+The first two bring tests that the package check now runs.
+
 ## 2026-12-25 · Speed with the picture drawn straight to a window
 
 The C1 start with six cars, 600 pictures a run, without a speed limit. The computer had

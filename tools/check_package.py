@@ -12,6 +12,9 @@ import subprocess
 import sys
 import tempfile
 
+# Tests of the runtime's own patches that need no game data, no display and no graphics card
+TESTS = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest")
+
 
 def fixture():
     """Store 0x5AA5 at 0x101000, send a small vector program to VIF1 and wait. From the Tourist Trophy port's check_runtime.py."""
@@ -69,8 +72,9 @@ def main():
         if not built or not loaded or int(loaded[1]) != built or "new vector programs compiled" in logs["window again"]:
             raise SystemExit(f"Vector programs were not reused:\n{logs['window again'][-4000:]}")
         print(f"Package: runner built and run at 50 Hz and in a window; {built} vector programs compiled once and reused")
-        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2uploadtest"], check=True)
-        subprocess.run([work / ("build/ps2uploadtest" + desktop.EXE)], cwd=work, check=True, timeout=120)
+        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", *TESTS], check=True)
+        for name in TESTS:
+            subprocess.run([work / ("build/" + name + desktop.EXE)], cwd=work, check=True, timeout=120)
         for layout in ("classic", "racing-triggers", "wheel"):
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
                            env=dict(env, PS2_PAD_PROFILE=layout))
