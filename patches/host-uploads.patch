@@ -24,7 +24,7 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
 +++ b/runtime/src/gs/gpu/gpu.cpp
 @@ -1,4 +1,5 @@
  #include "gpu.hpp"
-+#include "slow_uploads.h"
++#include "slow_uploads.hpp"
  #include "hwdraw.hpp"
  #include "overlay.hpp"
  #include "setup.hpp"
@@ -38,7 +38,7 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
 +// the game was restarted. A buffer for reading back lies in cached memory of the computer, so the copies go through a few of those
 +// instead. That needs MappablePrimaryBuffers, as such a buffer is otherwise only a copy target. The memory is coherent (the library asks for it),
 +// so writing through the mapping is safe. The submit thread times its own uploads and changes over when uploads in a row have lost
-+// a quarter of a second (slow_uploads.h), so nothing changes where the usual way works or only hiccups. PS2_GPU_HOST_UPLOADS=0 never changes over, 1 starts this way.
++// a quarter of a second (slow_uploads.hpp), so nothing changes where the usual way works or only hiccups. PS2_GPU_HOST_UPLOADS=0 never changes over, 1 starts this way.
 +WGPUBuffer make_buffer(std::uint64_t size, WGPUBufferUsage usage);
 +namespace host_uploads {
 +struct Piece {
@@ -202,10 +202,10 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
      std::fprintf(stderr, "[gpu] mipmaps: %llu setups (%llu shapes) read levels above 0, %llu setups (%llu shapes) only pick the filter per pixel\n",
                   static_cast<unsigned long long>(g_mip_setups), static_cast<unsigned long long>(g_mip_shapes), static_cast<unsigned long long>(g_filter_setups),
                   static_cast<unsigned long long>(g_filter_shapes));
-diff --git a/runtime/src/gs/gpu/slow_uploads.h b/runtime/src/gs/gpu/slow_uploads.h
+diff --git a/runtime/src/gs/gpu/slow_uploads.hpp b/runtime/src/gs/gpu/slow_uploads.hpp
 new file mode 100644
 --- /dev/null
-+++ b/runtime/src/gs/gpu/slow_uploads.h
++++ b/runtime/src/gs/gpu/slow_uploads.hpp
 @@ -0,0 +1,18 @@
 +#pragma once
 +// Decides when the usual way of uploading has become so slow that another way is needed (see host_uploads in gpu.cpp).
@@ -231,7 +231,7 @@ new file mode 100644
 +++ b/tests/slow_uploads.cpp
 @@ -0,0 +1,31 @@
 +// When does the runtime leave the usual way of uploading? Speeds as measured: 1.2 GB/s in normal play, 2.3 MB/s with the fault.
-+#include "../runtime/src/gs/gpu/slow_uploads.h"
++#include "../runtime/src/gs/gpu/slow_uploads.hpp"
 +#include <cstdio>
 +
 +namespace {
