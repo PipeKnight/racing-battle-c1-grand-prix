@@ -30,9 +30,9 @@ GAME = ROOT / "local/backend/games/rbc1"
 SCENES = {"suzuka": ("local/keep/suzuka-start.state", "tests/suzuka-race.inputs", 17300), "c1": ("local/keep/c1-start.state", "tests/c1-race.inputs.gz", 6000)}
 
 
-def run(args, scale, cpus, stamps=False, warm=False):
+def run(args, scale, cpus, stamps=False, warm=False, extra=None):
     last = args.first + args.frames
-    with tempfile.TemporaryDirectory(dir=ROOT / "local") as folder:
+    with tempfile.TemporaryDirectory(dir=args.temp) as folder:
         folder = Path(folder)
         command = [args.build / "ps2run", "--disc", GAME / "disc.iso", "--game-dir", GAME, "--memcard", folder / "card.ps2",
                    "--no-record", "--rtc", "1700000000", "--load-state", args.state, "--frames", last + 5,
@@ -57,6 +57,7 @@ def run(args, scale, cpus, stamps=False, warm=False):
             env["PS2_DRIVE"] = f"{folder / 'commands'},{folder / 'replies'}"
         else:
             env["PS2_TIME"] = f"{args.first},{args.frames}"
+        env.update(extra or {})
         log = folder / "log.txt"
         with log.open("wb") as out:
             runner = subprocess.Popen([*map(str, ["taskset", "-c", cpus, *command])], cwd=folder, env=env,
@@ -108,6 +109,7 @@ def main():
     parser.add_argument("--frames", type=int, default=600)
     parser.add_argument("--repeat", type=int, default=2)
     parser.add_argument("--limit", type=int, default=120, help="seconds before a run is stopped")
+    parser.add_argument("--temp", type=Path, default=ROOT / "local", help="folder for what a run writes")
     parser.add_argument("--state", type=lambda p: Path(p).resolve(strict=True))
     parser.add_argument("--inputs", type=Path, help="rows of FRAME BUTTONS STICK")
     parser.add_argument("--build", type=lambda p: Path(p).resolve(strict=True), default=ROOT / "local/backend/build/native-rbc1")
