@@ -1,33 +1,77 @@
 # Status
 
-## 2026-12-25 · The change of the upload way needs two slow uploads now
+## 2026-12-25 · Speed with the picture drawn straight to a window
 
-[The change of 24 December](#2026-12-24--a-game-that-slowed-to-03-pictures-a-second) looks at one large copy. Version
-0.1.0 therefore also changes over when the computer merely pauses for a quarter of a second
-during a copy. I stopped the running game 24 times for 0.4 seconds each, and one pause was
-enough. The pictures stayed the same.
+The C1 start with six cars, 600 pictures a run, without a speed limit. The computer had
+nothing else to do: slow cores of a Core i5-13500 and an NVIDIA RTX 4000 SFF Ada. 60 pictures
+a second leave 16.7 ms.
 
-**What it costs.** C1 at 4x, 1,000 pictures with loading, three pairs in turn: 27.2 seconds the
-usual way and 27.6 through ordinary memory. The usual way alone varied from 25.9 to 28.7
-seconds, so a change without need costs nothing I can measure there. Other cards are untested.
+| Scale | Cores | Pictures a second | Mean ms | Slowest 5 % | Slowest 1 % | Longest | Over 16.7 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1x | 2 | 128 | 7.8 | 11.2 | 12.5 | 14.0 | 0 |
+| 1x | 4 | 187 | 5.4 | 6.3 | 7.2 | 8.9 | 0 |
+| 1x | 8 | 194 | 5.1 | 6.0 | 6.2 | 6.6 | 0 |
+| 2x | 2 | 115 | 8.7 | 12.0 | 13.2 | 15.1 | 0 |
+| 2x | 4 | 168 | 6.0 | 8.2 | 10.0 | 10.7 | 0 |
+| 2x | 8 | 180 | 5.6 | 6.3 | 6.8 | 8.9 | 0 |
+| 3x | 2 | 94 | 10.7 | 15.0 | 17.2 | 18.7 | 7 |
+| 3x | 4 | 119 | 8.4 | 10.2 | 12.5 | 13.7 | 0 |
+| 3x | 8 | 121 | 8.3 | 9.1 | 9.8 | 11.8 | 0 |
+| 4x | 2 | 76 | 13.2 | 18.8 | 20.4 | 23.6 | 64 |
+| 4x | 4 | 87 | 11.5 | 12.6 | 13.5 | 18.1 | 1 |
+| 4x | 8 | 88 | 11.4 | 12.6 | 13.4 | 15.6 | 0 |
 
-**Now** at least two copies in a row must be slow and lose 250 ms together against 50 MB/s.
-Small copies count too. In the real fault this means one more frozen picture. All runs
-below ended with the same pictures as a normal run:
+So in this scene four such cores keep 60 pictures a second up to 4x, apart from one picture in
+600, and two keep it up to 2x.
+
+**The card's own work** for a picture: 2.8 ms at 1x, 4.0 at 2x, 6.0 at 3x and 8.0 at 4x. This is
+a fast card. One that needs twice as long would just miss 60 at 4x where a picture is heavy.
+
+**Why these figures replace the older ones.** My earlier runs had no window. The program then
+copies every picture back from the card, which players never do: at 1x on eight cores that gives
+97 pictures a second instead of 194.
+
+Limits: 10 seconds of one race start, one run each, in a window of 64x48 pixels, without sound.
+A real screen adds a little work for the card. Suzuka, rain and replays have no such figures.
+
+## 2026-12-25 · When the game changes the way it uploads
+
+[The change of 24 December](#2026-12-24--a-game-that-slowed-to-03-pictures-a-second) looks at one copy of 1 MB or more.
+That was both too eager and too lax:
+
+- A single pause of the computer was enough. I stopped the running game 24 times for 0.4
+  seconds each, and one stop during a copy made it change over. The pictures stayed the same.
+- Slow small copies went unnoticed. In my project [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3) the
+  opening, with about 0.1 MB a picture, ran at 21.5 instead of 60 pictures a second in one of
+  three starts.
+
+**Now** every copy counts with the time it loses against 50 MB/s. The game changes over when two or
+more slow copies in a row have lost 250 ms, or four or more within about a second have lost 500 ms
+without the longest of them. The log says how near a run came to it.
 
 | Run | Changed over after | Same pictures |
 | --- | --- | --- |
-| C1 at 4x, copies slowed to 2.3 MB/s from the 100th on | 2 copies | 70 of 70 |
-| The opening at 1x, 0.1 MB each, slowed from the first on | 5 copies | 60 of 60 |
-| C1 at 4x with 24 pauses of 0.4 seconds | never | 70 of 70 |
+| C1 at 4x, copies slowed to 2.3 MB/s | 2 in a row | 30 of 30 |
+| C1 at 4x, every second copy slowed | 4 within a second | 30 of 30 |
+| The opening at 1x, 0.1 MB each, slowed | 5 in a row | 36 of 36 |
+| The opening at 1x, every second copy slowed | 10 within a second | 36 of 36 |
+| C1 at 4x with 24 stops of 0.4 seconds | never | 30 of 30 |
+| The opening, five busy programs on the same core | never | 36 of 36 |
+| C1 at 4x, five busy programs on the same core, twice | never | 60 of 60 |
 
-Slowed in the same way but without the change, C1 drew 11 of 70 pictures in 40 seconds.
+**What a change without need costs.** C1 at 4x, 1,000 pictures with loading, three pairs in turn:
+27.2 seconds the usual way and 27.6 through ordinary memory. The usual way alone varied from
+25.9 to 28.7 seconds. Those runs had no window, so a small cost could hide there.
 
-**The real fault.** The form in 0.1.0 has now met it, in my project
-[Rumble Racing](https://github.com/PipeKnight/rumble-racing): two of 14 starts were slow, with 2.0 MB in
-878 ms and 2.5 MB in 1,584 ms. Both changed over at once and went on, and the 38 pictures
-compared were the same as without the fault. The new form has only been tested with
-slowed copies.
+**The real fault.** The form in 0.1.0 has met it in my project [Rumble Racing](https://github.com/PipeKnight/rumble-racing): two
+of 14 starts were slow, with 2.0 MB in 878 ms and 2.5 MB in 1,584 ms. Both changed over at once and
+went on, and the 38 pictures compared were the same as without the fault.
+
+The new form most likely met it too, in one more run of C1 with a busy core. The first two copies
+took 28 seconds together; the two repeats in the table had the same load and nothing like it. The
+game changed over after the second copy, the other 598 were normal, and all 30 pictures were the
+same. The driver had reported "can't alloc VA space for mapping" ten seconds before that run. That
+alone proves nothing, as the message also came before runs without the fault.
 
 ## 2026-12-24 · Version 0.1.0
 
@@ -175,6 +219,9 @@ Not checked yet: the launcher itself, and the game from a disc on Windows or mac
 those are compiled while playing.
 
 ## 2026-12-24 · Speed on slow cores
+
+**Out of date:** these runs copied every picture back from the card, so the times are too long. See
+[the figures of 25 December](#2026-12-25--speed-with-the-picture-drawn-straight-to-a-window).
 
 `tools/measure_race.py`, 600 frames of the race start on Suzuka East with six cars,
 on the efficiency cores of an otherwise nearly idle Linux PC with a strong graphics

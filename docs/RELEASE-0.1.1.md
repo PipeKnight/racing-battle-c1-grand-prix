@@ -2,4 +2,4 @@
 
 Not released yet. I collect here what changes after [0.1.0](RELEASE-0.1.0.md).
 
-- On Linux with an NVIDIA card, a short pause of the computer no longer changes the way the game sends its pictures. Only two slow copies in a row do. You should not notice a difference.
+- On Linux with an NVIDIA card, the game now also notices when small amounts of data are sent to the card very slowly, as happened in the opening of another game of mine. A short pause of the computer no longer changes the way it sends them.
