@@ -1,5 +1,34 @@
 # Status
 
+## 2026-12-25 · The change of the upload way needs two slow uploads now
+
+[The change of 24 December](#2026-12-24--a-game-that-slowed-to-03-pictures-a-second) looks at one large copy. Version
+0.1.0 therefore also changes over when the computer merely pauses for a quarter of a second
+during a copy. I stopped the running game 24 times for 0.4 seconds each, and one pause was
+enough. The pictures stayed the same.
+
+**What it costs.** C1 at 4x, 1,000 pictures with loading, three pairs in turn: 27.2 seconds the
+usual way and 27.6 through ordinary memory. The usual way alone varied from 25.9 to 28.7
+seconds, so a change without need costs nothing I can measure there. Other cards are untested.
+
+**Now** at least two copies in a row must be slow and lose 250 ms together against 50 MB/s.
+Small copies count too. In the real fault this means one more frozen picture. All runs
+below ended with the same pictures as a normal run:
+
+| Run | Changed over after | Same pictures |
+| --- | --- | --- |
+| C1 at 4x, copies slowed to 2.3 MB/s from the 100th on | 2 copies | 70 of 70 |
+| The opening at 1x, 0.1 MB each, slowed from the first on | 5 copies | 60 of 60 |
+| C1 at 4x with 24 pauses of 0.4 seconds | never | 70 of 70 |
+
+Slowed in the same way but without the change, C1 drew 11 of 70 pictures in 40 seconds.
+
+**The real fault.** The form in 0.1.0 has now met it, in my project
+[Rumble Racing](https://github.com/PipeKnight/rumble-racing): two of 14 starts were slow, with 2.0 MB in
+878 ms and 2.5 MB in 1,584 ms. Both changed over at once and went on, and the 38 pictures
+compared were the same as without the fault. The new form has only been tested with
+slowed copies.
+
 ## 2026-12-24 · Version 0.1.0
 
 [Version 0.1.0](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.0) is out, built from 9a4a82c. I tested exactly

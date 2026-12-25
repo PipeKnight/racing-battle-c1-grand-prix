@@ -2,14 +2,33 @@ Upload through ordinary memory when the card's own memory is slow (Linux, Vulkan
 
 wgpu puts its upload buffers into the card's memory where the processor can reach it. With the NVIDIA driver this mapping can lose its fast memory
 type: the copy then runs at 2.3 MB/s instead of more than 1 GB/s, and the game shows 0.3 pictures a second until it is restarted. Seen in about one of
-20 starts beside other programs that use the card. The submit thread now times its uploads. When a large one falls below 50 MB/s and takes 250 ms or more, it changes over to
-buffers of the kind wgpu keeps in the computer's own memory. PS2_GPU_HOST_UPLOADS=0 never changes over, 1 starts this way, and
-PS2_TEST_SLOW_UPLOAD=N forces the change at the N-th large upload. The log says when it happens and counts both ways.
+20 starts beside other programs that use the card. The submit thread now times its uploads. When two or more uploads in a row have lost 250 ms against
+50 MB/s, it changes over to buffers of the kind wgpu keeps in the computer's own memory. Losses under a millisecond count as normal. PS2_GPU_HOST_UPLOADS=0 never
+changes over, 1 starts this way, and PS2_TEST_SLOW_UPLOADS=N slows the uploads from the N-th on to 2.3 MB/s. The log says when it happens and counts
+both ways. Test: ninja ps2uploadtest.
 
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -293,6 +293,8 @@
+         add_executable(ps2linetest EXCLUDE_FROM_ALL tests/line_rounding.cpp)
+         target_include_directories(ps2linetest PRIVATE runtime/src)
+         target_link_libraries(ps2linetest PRIVATE ps2runtime)
++        # when uploads have become too slow for the usual way, no game data and no card: ninja ps2uploadtest
++        add_executable(ps2uploadtest EXCLUDE_FROM_ALL tests/slow_uploads.cpp)
+     endif()
+ endif()
+ 
 diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
 --- a/runtime/src/gs/gpu/gpu.cpp
 +++ b/runtime/src/gs/gpu/gpu.cpp
-@@ -3292,6 +3292,96 @@
+@@ -1,4 +1,5 @@
+ #include "gpu.hpp"
++#include "slow_uploads.h"
+ #include "hwdraw.hpp"
+ #include "overlay.hpp"
+ #include "setup.hpp"
+@@ -3292,6 +3293,96 @@
      else g_query_pending = false;
  }
  
@@ -18,8 +37,8 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
 +// back without the kernel's memory type tracking, and the copy of a frame's data (5 MB) fell from 1.2 GB/s to 2.3 MB/s: 0.3 pictures a second until
 +// the game was restarted. A buffer for reading back lies in cached memory of the computer, so the copies go through a few of those
 +// instead. That needs MappablePrimaryBuffers, as such a buffer is otherwise only a copy target. The memory is coherent (the library asks for it),
-+// so writing through the mapping is safe. The submit thread times its own uploads and changes over when a large one falls below 50 MB/s
-+// and takes a quarter of a second, so nothing changes where the usual way works or only hiccups. PS2_GPU_HOST_UPLOADS=0 never changes over, 1 starts this way.
++// so writing through the mapping is safe. The submit thread times its own uploads and changes over when uploads in a row have lost
++// a quarter of a second (slow_uploads.h), so nothing changes where the usual way works or only hiccups. PS2_GPU_HOST_UPLOADS=0 never changes over, 1 starts this way.
 +WGPUBuffer make_buffer(std::uint64_t size, WGPUBufferUsage usage);
 +namespace host_uploads {
 +struct Piece {
@@ -106,7 +125,7 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
  namespace post {
  // The calls submit() makes after recording, in the same order (upload_data, the parameter records, finish, submit, the timestamps' map,
  // the poll; then present()'s present and releases).
-@@ -3299,13 +3389,39 @@
+@@ -3299,13 +3390,41 @@
      const auto from = std::chrono::steady_clock::now();
      if (j.blit) wgpuQueueWriteBuffer(g_queue, g_blit_params, 0, j.blit_words, sizeof j.blit_words);
      j.blit = false;
@@ -123,15 +142,17 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
          wgpuQueueWriteBuffer(g_queue, j.data, 0, j.arena.data(), j.arena.size() * 4);
          if (j.shape_words) wgpuQueueWriteBuffer(g_queue, j.data, j.arena.size() * 4, j.shapes.data(), j.shape_words * 4);
          wgpuQueueWriteBuffer(g_queue, j.params, 0, j.records.data(), j.records.size() * kParamStride);
-+        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 +        const double bytes = static_cast<double>((j.arena.size() + j.shape_words) * 4 + j.records.size() * kParamStride);
-+        // PS2_TEST_SLOW_UPLOAD=N treats the N-th large upload as slow, to test the change without the fault.
-+        static const long test = std::getenv("PS2_TEST_SLOW_UPLOAD") ? std::atol(std::getenv("PS2_TEST_SLOW_UPLOAD")) : 0;
-+        static long large = 0;
-+        const bool slow = bytes >= 1e6 && ((bytes / took < 50e6 && took >= 0.25) || ++large == test);
-+        if (host_uploads::g_ready && !host_uploads::g_on && slow) {
++        // PS2_TEST_SLOW_UPLOADS=N slows the uploads from the N-th on to the 2.3 MB/s of the fault, to test the change without it.
++        static const long test = std::getenv("PS2_TEST_SLOW_UPLOADS") ? std::atol(std::getenv("PS2_TEST_SLOW_UPLOADS")) : 0;
++        static long count = 0;
++        if (test && ++count >= test) std::this_thread::sleep_for(std::chrono::duration<double>(bytes / 2.3e6));
++        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
++        static SlowUploads slow;
++        if (host_uploads::g_ready && !host_uploads::g_on && slow.add(bytes, took)) {
 +            host_uploads::g_on = true;
-+            std::fprintf(stderr, "[gpu] an upload of %.1f MB took %.0f ms: from now on uploads go through ordinary memory\n", bytes / 1e6, took * 1e3);
++            std::fprintf(stderr, "[gpu] %ld uploads in a row lost %.0f ms, the last one with %.2f MB in %.0f ms: from now on uploads go through ordinary memory\n",
++                         slow.uploads, slow.lost * 1e3, bytes / 1e6, took * 1e3);
 +        }
      }
      WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(j.enc, nullptr);
@@ -147,7 +168,7 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
      wgpuCommandBufferRelease(cmd);
      wgpuCommandEncoderRelease(j.enc);
      if (j.measure) {
-@@ -4872,10 +4988,22 @@
+@@ -4872,10 +4991,22 @@
      limits.maxBufferSize = supported.maxBufferSize;
      WGPUDeviceDescriptor dd = WGPU_DEVICE_DESCRIPTOR_INIT;
      dd.requiredLimits = &limits;
@@ -171,7 +192,7 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
      dd.requiredFeatures = features;
      dd.uncapturedErrorCallbackInfo.callback = on_error;
      bool device_done = false;
-@@ -6176,6 +6304,9 @@
+@@ -6176,6 +6307,9 @@
      std::fprintf(stderr, "[gpu] %llu submits, dispatches:", static_cast<unsigned long long>(g_submits));
      for (int i = 0; i < kPipelines; ++i) std::fprintf(stderr, " %s %llu", kEntryPoints[i], static_cast<unsigned long long>(g_dispatches[i]));
      std::fprintf(stderr, "\n");
@@ -181,3 +202,62 @@ diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
      std::fprintf(stderr, "[gpu] mipmaps: %llu setups (%llu shapes) read levels above 0, %llu setups (%llu shapes) only pick the filter per pixel\n",
                   static_cast<unsigned long long>(g_mip_setups), static_cast<unsigned long long>(g_mip_shapes), static_cast<unsigned long long>(g_filter_setups),
                   static_cast<unsigned long long>(g_filter_shapes));
+diff --git a/runtime/src/gs/gpu/slow_uploads.h b/runtime/src/gs/gpu/slow_uploads.h
+new file mode 100644
+--- /dev/null
++++ b/runtime/src/gs/gpu/slow_uploads.h
+@@ -0,0 +1,18 @@
++#pragma once
++// Decides when the usual way of uploading has become so slow that another way is needed (see host_uploads in gpu.cpp).
++// It adds up the time lost against 50 MB/s over uploads in a row, whatever their size. A normal upload starts the sum again, and a loss under
++// a millisecond counts as normal: very small uploads take longer than their size explains, and thousands of them must not add up.
++// It takes at least two slow uploads: a computer that pauses the game in the middle of one looks the same as the fault, but only once.
++struct SlowUploads {
++    double lost = 0;
++    long uploads = 0;
++
++    // Takes one upload; true when two or more in a row have lost a quarter of a second.
++    bool add(double bytes, double seconds) {
++        const double loss = seconds - bytes / 50e6;
++        if (loss < 0.001) { lost = 0; uploads = 0; return false; }
++        lost += loss;
++        ++uploads;
++        return uploads >= 2 && lost >= 0.25;
++    }
++};
+diff --git a/tests/slow_uploads.cpp b/tests/slow_uploads.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/slow_uploads.cpp
+@@ -0,0 +1,31 @@
++// When does the runtime leave the usual way of uploading? Speeds as measured: 1.2 GB/s in normal play, 2.3 MB/s with the fault.
++#include "../runtime/src/gs/gpu/slow_uploads.h"
++#include <cstdio>
++
++namespace {
++int g_failures = 0;
++// The number of uploads until the change, or 0 when it never comes.
++template <class Time> long until(double bytes, long count, Time seconds) {
++    SlowUploads s;
++    for (long i = 1; i <= count; ++i) if (s.add(bytes, seconds(i))) return i;
++    return 0;
++}
++void check(const char *what, long got, long want) {
++    if (got != want) { std::printf("FAIL %s: %ld instead of %ld\n", what, got, want); ++g_failures; }
++}
++}  // namespace
++
++int main() {
++    const auto fault = [](double bytes) { return [bytes](long) { return bytes / 2.3e6; }; };
++    check("7 MB with the fault", until(7e6, 100, fault(7e6)), 2);
++    check("0.5 MB with the fault", until(0.5e6, 100, fault(0.5e6)), 2);
++    check("50 KB with the fault", until(50e3, 100, fault(50e3)), 13);
++    check("7 MB in normal play", until(7e6, 100000, [](long) { return 7e6 / 1.2e9; }), 0);
++    check("1 KB with 30 us of overhead", until(1e3, 1000000, [](long) { return 30e-6; }), 0);
++    check("a hiccup of 100 ms at every second upload", until(7e6, 100000, [](long i) { return i % 2 ? 0.1 : 0.006; }), 0);
++    check("a pause of a minute during one upload", until(7e6, 1000, [](long i) { return i == 500 ? 60.0 : 0.006; }), 0);
++    check("a pause at every second upload", until(7e6, 1000, [](long i) { return i % 2 ? 0.45 : 0.006; }), 0);
++    check("ten hiccups of 20 ms in a row", until(1e5, 10, [](long) { return 0.02; }), 0);
++    if (!g_failures) std::puts("slow uploads: all checks passed");
++    return g_failures != 0;
++}
