@@ -1,5 +1,14 @@
 # Status
 
+## 2026-12-26 · Changes after 0.1.2
+
+**No empty console beside the game on Windows.** RecompLauncher starts the EXE without hiding its console, so an empty window
+stood beside the game as long as it ran. Started with `--direct` and a console that nobody else uses, the EXE now lets go of
+it and passes the messages and the exit code on. The setup, a double-click and a start from a terminal are as before. The
+correction comes from my Wangan Midnight port. I tested old and new EXE under Wine, started by a program with a window of its own,
+with a small program in the place of Python and the game: the old console was there each time I looked, the new one only for a
+moment before the game's window. Messages and exit codes are the same. Not seen on a real Windows PC with this game.
+
 ## 2026-12-26 · Version 0.1.2
 
 [Version 0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2) is out, built from c9de3a2. I tested exactly those files on
