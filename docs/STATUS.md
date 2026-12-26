@@ -1,5 +1,17 @@
 # Status
 
+## 2026-12-26 · Nothing goes on when the setup is ended
+
+At its end the setup plays races unseen. A launcher that ended only the setup could leave that hidden
+game running for minutes. Now everything the setup starts ends with it (`tools/together.py`, from my
+port of WRC 3).
+
+I tried it with the AppImage of this version on Linux. I ended the setup once by force and once in the
+ordinary way while the hidden game was running, and five seconds later nothing was left. The next
+setup finished with all 47 vector programs, and the game started. I did not try the old version for
+comparison. A unit test covers the same with made-up programs. On a real Windows PC and a Mac
+it is untested, and a launcher that ends only the Windows EXE still leaves the setup itself running.
+
 ## 2026-12-26 · Version 0.1.1
 
 [Version 0.1.1](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.1) is out, built from 52b7dd8. I tested exactly those files on
