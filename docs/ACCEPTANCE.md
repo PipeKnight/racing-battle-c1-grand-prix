@@ -25,8 +25,8 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
 - [x] The Windows EXE itself accepts the real disc and refuses another one, under Wine (0.1.1 and 0.1.2)
 - [x] Updates from 0.1.0 to 0.1.1 and from 0.1.1 to 0.1.2 on Linux: memory card, keys and a saved state kept
 - [ ] Setup from a disc and first start on a real Windows PC and a real Mac
-- [ ] The profile used through RecompLauncher itself; [five features](LAUNCHER.md) are claimed and tested without it
-- [ ] RecompLauncher card with at least 5 of 6 features
+- [ ] The profile used through RecompLauncher itself; [its features](LAUNCHER.md) are tested without it
+- [ ] RecompLauncher: 4 of 4 features on the Developer Hub card (2026-12-26: 3 of 4, "Straight to Game" is missing, see [LAUNCHER.md](LAUNCHER.md))
 - [x] The cover as icon in the finished packages
 - [ ] The very slow copies seen on Linux with NVIDIA looked for on Windows and on cards of other makers
 - [ ] The test by hand

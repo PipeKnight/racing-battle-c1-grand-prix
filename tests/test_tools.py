@@ -94,6 +94,14 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
+    def test_launcher_goes_straight_to_the_game(self):
+        start = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
+        self.assertEqual(start["opens"], "game")
+        # true only while a start with these arguments asks nothing: both entry points ask for a disc only without arguments
+        self.assertIn("--direct", start["args"])
+        self.assertIn("bool interactive = args.Count == 0;", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
+        self.assertIn('if [ "$#" = 0 ]; then\n    plain=1', (ROOT / "packaging/AppRun").read_text(encoding="utf-8"))
+
     def test_icons_are_whole_and_alike(self):
         import icons
         png, ico, icns = ((ROOT / f"packaging/icon.{kind}").read_bytes() for kind in ("png", "ico", "icns"))

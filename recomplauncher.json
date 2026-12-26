@@ -16,7 +16,8 @@
   },
   "start": {
     "program": ["RacingBattle-Windows-x64.exe", "RacingBattle-Linux-x64.AppImage", "AppRun", "RacingBattle.app"],
-    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
+    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
+    "opens": "game"
   },
   "settings": [
     {
