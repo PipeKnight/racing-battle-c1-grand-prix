@@ -17,7 +17,9 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
 - [x] Throttle and brake follow the pressure, from first reaction to full, in the game
 - [ ] A real controller: classic layout and racing triggers
 - [x] Windows x64, Linux x64 and macOS arm64 packages from one commit
-      ([run 51666954310](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51666954310), 9a4a82c, released as [0.1.0](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.0))
+      ([run 51892858094](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51892858094), 52b7dd8, released as [0.1.1](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.1);
+      [run 51666954310](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51666954310), 9a4a82c, released as [0.1.0](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.0))
+- [x] Update from 0.1.0 to 0.1.1 on Linux: memory card, keys and a saved state kept
 - [ ] Setup from a disc and first start on a real Windows PC and a real Mac
 - [ ] The profile used through RecompLauncher itself; [five features](LAUNCHER.md) are claimed and tested without it
 - [ ] RecompLauncher card with at least 5 of 6 features
