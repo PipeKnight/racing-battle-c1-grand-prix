@@ -9,6 +9,12 @@ correction comes from my Wangan Midnight port. I tested old and new EXE under Wi
 with a small program in the place of Python and the game: the old console was there each time I looked, the new one only for a
 moment before the game's window. Messages and exit codes are the same. Not seen on a real Windows PC with this game.
 
+**Controllers that SDL does not know.** Up to 0.1.2 a controller without a layout in SDL was ignored. Now it joins when a button
+on it is pressed, with the usual layout. The change comes from my other PS2 ports, in the form of the Rumble Racing port
+(`patches/pad-layout.patch`). The test program with virtual controllers passes in the classic layout (155 checks), with
+racing triggers (157) and with a wheel (22); against the old window code 63 of the 155 checks fail. A recorded lap of the
+C1 from power-on gives the same picture as 0.1.2 in all 161 compared places. No real controller was tried.
+
 ## 2026-12-26 · Version 0.1.2
 
 [Version 0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2) is out, built from c9de3a2. I tested exactly those files on

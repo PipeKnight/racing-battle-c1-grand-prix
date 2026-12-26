@@ -94,3 +94,4 @@ sound-driver.patch
 silent-clock.patch
 fullscreen-guard.patch
 any-folder.patch
+pad-layout.patch

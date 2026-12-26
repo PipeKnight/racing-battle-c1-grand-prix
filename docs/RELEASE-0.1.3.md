@@ -4,3 +4,5 @@ Not released yet. I collect here what changes after [0.1.2](RELEASE-0.1.2.md).
 
 - **Windows:** started from RecompLauncher, the game no longer has an empty console window beside it.
 - **RecompLauncher** now knows that Play goes straight to the game.
+- **Controllers** that are not known by their model now join when you press a button on them. If the buttons are in the wrong
+  places, F1, Change keys swaps them. Tested with virtual controllers only.
