@@ -9,6 +9,13 @@ correction comes from my Wangan Midnight port. I tested old and new EXE under Wi
 with a small program in the place of Python and the game: the old console was there each time I looked, the new one only for a
 moment before the game's window. Messages and exit codes are the same. Not seen on a real Windows PC with this game.
 
+**No hitch after a save.** About a second after a save the card file is written beside the running game. The copy of the
+whole card for that was made within one picture, which could hold it up; now it is made in 32 parts over 32 pictures. The new form of `patches/ps2-native-recomp-z-card-write.patch` comes
+from my WRC and Initial D ports, with their test for interrupted writes. I saved the C1 lap record with 0.1.2 and with the change:
+the same picture in all 34 compared places and the same memory card, byte for byte, also when the game was ended in the middle of
+the save and right after it. After a cold start with that card the record is there. The hitch itself I have not measured in
+this game. The inputs are `tests/c1-lap.inputs.gz` before frame 29300, then `tests/save-record.inputs`.
+
 **Controllers that SDL does not know.** Up to 0.1.2 a controller without a layout in SDL was ignored. Now it joins when a button
 on it is pressed, with the usual layout. The change comes from my other PS2 ports, in the form of the Rumble Racing port
 (`patches/pad-layout.patch`). The test program with virtual controllers passes in the classic layout (155 checks), with
