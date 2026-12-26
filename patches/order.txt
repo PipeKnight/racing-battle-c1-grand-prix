@@ -81,7 +81,15 @@ quick-load-version-notice.patch
 vif-in-place.patch
 exact-lines.patch
 no-sdl-picture.patch
+decode-index.patch
+upstream-tile-spans.patch
+upstream-shape-append.patch
+upstream-packed-triplets.patch
+upstream-defer-copies.patch
+setup-pixels.patch
+draw-shortcuts.patch
 host-uploads.patch
+strip-blocks.patch
 sound-driver.patch
 silent-clock.patch
 fullscreen-guard.patch

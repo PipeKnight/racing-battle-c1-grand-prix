@@ -1,5 +1,33 @@
 # Status
 
+## 2026-12-26 · Triangle strips in blocks
+
+The game sends almost everything on the track as triangle strips. `strip-blocks.patch` sets them up eight
+triangles at a time instead of one by one. It comes from my projects
+[The Fast and the Furious](https://github.com/PipeKnight/the-fast-and-the-furious) and WRC 4 and needs seven smaller patches. Four
+of those are by ripsnort and Stilgear, from [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) (MIT).
+
+The card has to get exactly the same shapes, so I compared the shape data of every frame and the
+pictures with the blocks off and on:
+
+| Scene | Scale | Frames with the same shapes | Same pictures | Shapes through blocks |
+| --- | --- | --- | --- | --- |
+| C1 race | 2x, 4x | 1,401 of 1,401 each | 70 of 70 each | 96 % |
+| Start at Suzuka | 2x, 4x | 401 of 401 each | 20 of 20 each | 95 % |
+| Replay | 2x, 4x | 601 of 601 each | 30 of 30 each | 83 %, 84 % |
+| Drive in the rain, from power-on | 2x | 7,585 of 7,585 | 190 of 190 | 91 % |
+| Drift event, from power-on | 2x | 7,584 of 7,584 | 190 of 190 | 94 % |
+| C1 and Suzuka | 1x | 401 of 401 each | 20 of 20 each | 97 %, 95 % |
+
+All of these scenes also read back pictures the game has just drawn. That matters: an earlier form of
+the patch checked for this too early and changed motion blur above 1x, which showed in
+[Enthusia Professional Racing](https://github.com/PipeKnight/enthusia-professional-racing). `ninja ps2striporder` tests that order. The
+earlier form fails 3 of its 12 cases, this one none.
+
+**What it brings.** On two slow cores the drawing thread needed 3.8 instead of 4.2 ms a picture at 1x,
+and 4.6 instead of 5.2 ms at 2x. I measured that with the earlier form, while the computer was
+busy with other work. The pictures a second did not change by more than they vary from run to run.
+
 ## 2026-12-25 · No sound driver, and full screen without a window manager
 
 Three patches from my projects [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3) and
