@@ -13,8 +13,8 @@ No game data is included. You need an `.iso` image of your own disc.
 
 ## Download
 
-Finished versions are on the [releases page](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases). If that
-page is empty, the first one is not out yet.
+Finished versions are on the [releases page](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases).
+A new version runs the setup once more; memory card, keys and quick saves stay.
 
 | System | File | Needed first |
 | --- | --- | --- |
@@ -32,7 +32,8 @@ gh attestation verify RacingBattle-Windows-x64.exe --repo PipeKnight/racing-batt
 ## Playing
 
 Start it and choose your disc image. The first start builds the game, which can take tens of minutes and about 390 MB, on
-Windows about 1 GB more for the build tools. Later starts go straight to the game. Keep the image where it is. Memory
+Windows about 1 GB more for the build tools. At its end it prepares the graphics card, so that the window is not black for
+long at the first start. Later starts go straight to the game. Keep the image where it is. Memory
 card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\RacingBattleRecomp`,
 `~/.local/share/RacingBattleRecomp` or `~/Library/Application Support/RacingBattleRecomp`.
 

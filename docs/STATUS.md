@@ -1,5 +1,29 @@
 # Status
 
+## 2026-12-26 · Setting up over 0.1.0, and a window of normal size
+
+The AppImage of the build before 0.1.1 (the same program code), on Linux:
+
+| Check | Result |
+| --- | --- |
+| Engine files in the package against the repository | 255 files with 95 patches, no difference |
+| Setup in an empty home folder and over an installed 0.1.0 | both finish; the old compiled game is gone |
+| Memory card and `keys.ini` from 0.1.0 | the same, byte for byte |
+| The save from that card in both versions, 4,500 pictures | 75 of 75 compared pictures the same |
+| A state saved by 0.1.0, loaded by the new build | 50 of 50 compared pictures the same |
+| Every setting that RecompLauncher offers | starts |
+
+**A window of 1280x960 is slow on my test computer.** The opening ran at about 10 pictures a
+second at 2x. The released 0.1.0 beside it, on the same cores, took 125.6 seconds for 1,200
+pictures and the new build 126.9, and both showed the same scenes. So the new version does not
+cause it. The computer has no monitor: its simulated screen is not connected to the graphics
+card. In my project [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3) the same computer gave about 17 pictures a second in a
+window of normal size, and 60 in one of 320x240 or without a window. I have not repeated that
+with this game, and the speed on a real monitor is not measured.
+
+One run ended with a crash while the game was closing, because my test script had already
+stopped the simulated screen. Closing the game with the screen still there ended normally.
+
 ## 2026-12-26 · A shorter black window at the first start
 
 At the very first start the graphics driver compiles the game's shaders, and the window stays
