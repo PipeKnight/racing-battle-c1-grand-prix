@@ -3,6 +3,7 @@ This update lets Racing Battle: C1 Grand Prix (レーシングバトル, Genki, 
 ### Changes since 0.1.1
 
 - **SteamOS and other Linux systems without build tools:** the setup stopped at once because Clang was missing. It now downloads the build tools itself: 320 MB once, 1.5 GB in the data folder, nothing in the system. An interrupted download goes on where it stopped. Systems that have the tools use their own, as before.
+- **Folder names:** on Linux the setup now works in folders with round brackets, an apostrophe or `&` in their name, such as "Games (SD card)".
 - **When a setup fails:** the newest file in the folder `logs` now says why. Started without RecompLauncher, the game on Linux also shows the error in a window, on KDE as well.
 - **Little memory:** the setup compiles fewer files at the same time when less than 3 GB of memory is free.
 - **Ending the setup early** now also ends the game that it plays unseen.

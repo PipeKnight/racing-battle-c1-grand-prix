@@ -20,10 +20,13 @@ In a window on the graphics card, still with SteamOS's programs only, 2,306 fram
 took of the window look right. I had planned 3,000 frames. Other work on the server stopped the game for two minutes, so
 my time limit ended it.
 
-**Folder names.** In a data folder named `Racing Battle: C1 Grand Prix, a [2]` the first form of the installer stopped, because of the
-colon, the comma and the brackets. The corrected form installs the tools there, and a small SDL2 program was compiled and
-started. For such names it puts a link into `~/.cache/game-build-tools`. The whole setup above ran in a folder with blanks in
-its name, before this correction. A semicolon in the name still does not work.
+**Folder names.** Two things went wrong in data folders with unusual names. CMake cannot work with build tools below a path that has
+characters such as `:` `,` `[` in it; the tools then go to `~/.local/share/game-build-tools` instead. And with round brackets, an
+apostrophe or `&` in the path, eight build steps of the engine stopped with a shell error, with any compiler;
+`patches/any-folder.patch` corrects that and does not change the program. I tested both in the folders `Racing Battle: C1 Grand
+Prix, a [2]` and `Racing Battle: it's (SD card) & [2], #1`: the tools were installed, the engine was configured and its own
+build steps ran. The whole setup above ran in a folder with blanks in its name, before this change. Both corrections come from
+[Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage).
 
 Not tested: a real SteamOS, a Radeon card, and the download itself. The test took the same files from a copy.
 
