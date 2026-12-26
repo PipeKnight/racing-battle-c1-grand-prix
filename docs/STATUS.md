@@ -1,5 +1,29 @@
 # Status
 
+## 2026-12-26 · Version 0.1.2
+
+[Version 0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2) is out, built from c9de3a2. I tested exactly those files on
+a Linux server before they were published:
+
+- All checksums match. The packages for Windows, Linux and macOS carry the cover as their icon,
+  and the Linux package the engine of this repository: 255 files with 96 patches.
+- **Windows, under Wine:** the EXE accepts the real disc and goes on to the setup. It refuses another
+  game, whose name it gives, and a file of zeros. The setup itself ends there for want of build tools.
+- **A new installation** with only the programs that SteamOS has, in a data folder named `Racing Battle:
+  C1 Grand Prix, a [2]`: the whole setup ran, and the build tools went to `~/.local/share/game-build-tools`.
+  They came from a copy, so the download is still not tested in full.
+- **The update** from 0.1.1 ran at the same time. Memory card and `keys.ini` stayed the same, byte for
+  byte. The save looks the same in both versions (75 of 75 compared pictures), and a state saved by 0.1.1
+  loads (50 of 50). The old compiled game is gone.
+- Both setups took 50 minutes on a busy server that stops my work at times. Each has 47 vector
+  programs and prepared the graphics card.
+- Every setting of the launcher profile starts the game, and a wrong file is refused.
+- Both installations played 900 pictures of the opening in a window and ended normally. I looked at
+  pictures of the window: logos, notice and loading screen are right. On a virtual screen this ran
+  far below full speed, as with the versions before, and says nothing about the speed on a real one.
+
+I did not run the macOS packages with the game.
+
 ## 2026-12-26 · Linux systems without build tools, such as SteamOS
 
 Up to 0.1.1 the setup stopped at once on a system without Clang and left no log. Now it fetches a fixed set of build tools
