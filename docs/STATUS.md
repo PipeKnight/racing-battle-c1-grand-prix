@@ -1,5 +1,21 @@
 # Status
 
+## 2026-12-26 · A shorter black window at the first start
+
+At the very first start the graphics driver compiles the game's shaders, and the window stays
+black meanwhile. The setup now does this at its end: it runs two pictures without a window, and
+the driver keeps the result. The step comes from my project
+[Kaido Battle 2](https://github.com/PipeKnight/kaido-battle-2). Each run here began with an empty shader cache, on an NVIDIA card
+under Linux, with the computer very busy:
+
+| First start | Time until the second picture |
+| --- | --- |
+| Without the step | 28.6 and 49.2 seconds |
+| After the step, which itself took 37 and 44 seconds | 6.5 and 6.0 seconds |
+
+Without a usable card the setup says so and still finishes. I have not seen whether other drivers,
+Windows and macOS keep the shaders. After a driver update the wait can come back once.
+
 ## 2026-12-26 · The game's textures change over too
 
 When the game had [changed the way it uploads](#2026-12-25--when-the-game-changes-the-way-it-uploads), textures still went to the
