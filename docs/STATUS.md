@@ -20,6 +20,11 @@ In a window on the graphics card, still with SteamOS's programs only, 2,306 fram
 took of the window look right. I had planned 3,000 frames. Other work on the server stopped the game for two minutes, so
 my time limit ended it.
 
+**Folder names.** In a data folder named `Racing Battle: C1 Grand Prix, a [2]` the first form of the installer stopped, because of the
+colon, the comma and the brackets. The corrected form installs the tools there, and a small SDL2 program was compiled and
+started. For such names it puts a link into `~/.cache/game-build-tools`. The whole setup above ran in a folder with blanks in
+its name, before this correction. A semicolon in the name still does not work.
+
 Not tested: a real SteamOS, a Radeon card, and the download itself. The test took the same files from a copy.
 
 ## 2026-12-26 · The disc check of the Windows program
@@ -30,8 +35,8 @@ itself under Wine with the real disc: it accepts the disc, goes on to the setup 
 because Wine cannot install the build tools.
 
 The program now reads the disc's directory, as in [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3), and names
-the disc it found instead. The package build on Windows tries this with made-up discs. A real Windows PC is still
-untested.
+the disc it found instead. The package build on Windows tries this with made-up discs. Compiled with Wine's Mono, the
+new code accepts the real disc and refuses that of another game. A real Windows PC is still untested.
 
 ## 2026-12-26 · Nothing goes on when the setup is ended
 
