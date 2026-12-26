@@ -1,5 +1,38 @@
 # Status
 
+## 2026-12-26 · Linux systems without build tools, such as SteamOS
+
+Up to 0.1.1 the setup stopped at once on a system without Clang and left no log. Now it fetches a fixed set of build tools
+from conda-forge and checks each file's SHA-256. The three common files come from my port of
+[Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage).
+
+I set the finished AppImage up twice at the same time on a busy Linux server: once with only the programs that SteamOS has,
+and once as usual.
+
+| Check | Only SteamOS's programs | The server's own tools |
+| --- | --- | --- |
+| 0.1.1 | stops: "Clang (clang++) is missing" | works |
+| Setup of this version | complete in 24 minutes, 47 vector programs | the same, and no build tools fetched |
+| Headers of the server used in the build | none | |
+| From power-on to driving on the C1, 6,200 frames | 62 of 62 compared pictures the same as in the other build | |
+
+In a window on the graphics card, still with SteamOS's programs only, 2,306 frames of the opening ran, and the 23 pictures I
+took of the window look right. I had planned 3,000 frames. Other work on the server stopped the game for two minutes, so
+my time limit ended it.
+
+Not tested: a real SteamOS, a Radeon card, and the download itself. The test took the same files from a copy.
+
+## 2026-12-26 · The disc check of the Windows program
+
+In three of my other ports the Windows program refused every right disc, because the file with the game's serial lies further
+back on those discs than it looked. Here it lies near the start, at sector 346. I ran the published 0.1.1 EXE
+itself under Wine with the real disc: it accepts the disc, goes on to the setup and refuses another disc. The setup ends there
+because Wine cannot install the build tools.
+
+The program now reads the disc's directory, as in [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3), and names
+the disc it found instead. The package build on Windows tries this with made-up discs. A real Windows PC is still
+untested.
+
 ## 2026-12-26 · Nothing goes on when the setup is ended
 
 At its end the setup plays races unseen. A launcher that ended only the setup could leave that hidden
