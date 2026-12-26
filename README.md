@@ -19,8 +19,8 @@ A new version runs the setup once more; memory card, keys and quick saves stay.
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `RacingBattle-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
-| Linux x64 | `RacingBattle-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
-| macOS 15, Apple Silicon | `RacingBattle-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| Linux x64 | `RacingBattle-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15, Apple Silicon | `RacingBattle-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher.
 `SHA256SUMS` lists the checksums. Where the files come from can be checked with GitHub's tool:
@@ -32,8 +32,11 @@ gh attestation verify RacingBattle-Windows-x64.exe --repo PipeKnight/racing-batt
 ## Playing
 
 Start it and choose your disc image. The first start builds the game, which can take tens of minutes and about 390 MB, on
-Windows about 1 GB more for the build tools. At its end it prepares the graphics card, so that the window is not black for
-long at the first start. Later starts go straight to the game. Keep the image where it is. Memory
+Windows about 1 GB more for the build tools. A Linux system without Clang, CMake, Ninja and the SDL2 development files, such
+as SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 GB there, need 4 GB free while they are
+unpacked and change nothing in the system. At its end it prepares the graphics card, so that the window is not black for
+long at the first start. Later starts go straight to the game. If something fails, the
+newest file in the folder `logs` says why. Keep the image where it is. Memory
 card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\RacingBattleRecomp`,
 `~/.local/share/RacingBattleRecomp` or `~/Library/Application Support/RacingBattleRecomp`.
 
@@ -63,6 +66,10 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 [patch stack](patches/order.txt) shared with my other PS2 ports. The entry point scan uses
 [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence.
+
+The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
+[micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this
+project's files; each package keeps its own licence.
 
 The icon is the game's official cover art. It belongs to its owner, Genki, and is [not covered by the MIT licence](packaging/ICON.md).
 
