@@ -1,5 +1,24 @@
 # Status
 
+## 2026-12-26 · The game's textures change over too
+
+When the game had [changed the way it uploads](#2026-12-25--when-the-game-changes-the-way-it-uploads), textures still went to the
+card the slow way. My project [Battle Gear 3](https://github.com/PipeKnight/battle-gear-3) found this in two starts with the
+real fault: races ran at 8.0 and 12.5 pictures a second, and at 70.3 and 59.8 with the new form
+of `host-uploads.patch`. Now the textures change over as well, and slow textures alone are
+enough to cause it. After a change the game uses up to 96 MB more memory.
+
+I compared the pictures here with those of the usual way:
+
+| Run | Same pictures |
+| --- | --- |
+| C1 at 1x and 2x, through ordinary memory from the start | 20 of 20 each |
+| The opening at 1x and 2x, the same | 36 of 36 each |
+| The opening at 1x, only textures slowed: changed over after 11 in a row | 36 of 36 |
+| The opening at 1x, every second texture slowed: after 5 in a row | 36 of 36 |
+
+I have not met the real fault in the textures of this game, and have not measured its speed after a change.
+
 ## 2026-12-26 · Triangle strips in blocks
 
 The game sends almost everything on the track as triangle strips. `strip-blocks.patch` sets them up eight
