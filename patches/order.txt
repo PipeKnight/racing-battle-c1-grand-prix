@@ -100,3 +100,4 @@ pad-ports.patch
 no-software-card.patch
 start-hint.patch
 slow-seconds.patch
+driving-keys.patch
