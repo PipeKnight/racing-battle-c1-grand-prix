@@ -123,6 +123,14 @@ def recognises(program, stage):
     found = subprocess.run([program, "--inspect-disc", "--disc", disc], capture_output=True, text=True)
     if not found.returncode or "SLUS_207.21;1, version 1.01. Expected" not in found.stderr:
         raise RuntimeError(f"The Windows program did not say which disc it found: {found}")
+    data = stage / "made up data"  # with options but without --disc it takes the image of the last time, here the wrong one
+    data.mkdir()
+    for known in (False, True):
+        if known:
+            (data / "disc.txt").write_text(str(disc) + "\n", encoding="utf-8")
+        found = subprocess.run([program, "--prepare", "--fullscreen", "--data-dir", data], capture_output=True, text=True)
+        if not found.returncode or ("SLUS_207.21" if known else "No disc image known yet") not in found.stderr:
+            raise RuntimeError(f"The Windows program did not look for the disc of the last time: {found}")
     print(f"{program.name}: recognises the game wherever SYSTEM.CNF lies, and names another disc", flush=True)
 
 

@@ -3,6 +3,7 @@
 The first start (or --prepare) translates and compiles the game, then plays the start of a race unseen so that every vector program is
 compiled before the player needs it. Later starts verify the files and go straight to the game."""
 import argparse
+import contextlib
 from contextlib import contextmanager
 import hashlib
 import json
@@ -338,7 +339,7 @@ def play(args, slot, info, image, compiler):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--disc", type=Path, required=True, help="your disc image: .iso, or .bin with raw CD sectors")
+    p.add_argument("--disc", type=Path, help="your disc image: .iso, or .bin with raw CD sectors; default: the one of the last start without options")
     p.add_argument("--data-dir", type=Path, default=Path(os.environ.get(DATA, ROOT / "local/player")), help="memory card, keys, quick saves, logs")
     p.add_argument("--setup-dir", type=Path, help="the compiled game; default: cache/setup in the data folder")
     mode = p.add_mutually_exclusive_group()
@@ -362,6 +363,12 @@ def main():
         p.error("--size takes a window size such as 1280x960")
     if args.jobs < 1 or (args.frames is not None and args.frames < 1):
         p.error("--jobs and --frames take positive numbers")
+    if not args.disc and not args.inspect_disc:  # AppRun and the Windows program write down the image that the player chose
+        with contextlib.suppress(OSError, ValueError):
+            remembered = Path((args.data_dir / "disc.txt").read_text(encoding="utf-8").strip())
+            args.disc = remembered if remembered.is_file() else None
+    if not args.disc:
+        p.error("no disc image known yet: add --disc IMAGE, or start once without options and choose it")
     args.disc = args.disc.resolve(strict=True)
     if args.inspect_disc:
         serial, _, elf, _ = discs.identify(discs.Disc(args.disc))

@@ -202,6 +202,18 @@ class Player(unittest.TestCase):
                     with self.assertRaises(subprocess.CalledProcessError):
                         desktop.warm_or_say(Path(temp), command, "clang++")
 
+    def test_options_alone_take_the_disc_of_the_last_time(self):
+        with tempfile.TemporaryDirectory(prefix="data [test] ") as temp:
+            data, image = Path(temp), Path(temp) / "other game.iso"
+            image.write_bytes(b"".join(sectors(b"SLES_000.01")))
+            start = lambda *more: subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--data-dir", data, "--fullscreen", *more], capture_output=True, text=True)
+            self.assertIn("no disc image known yet", start("--prepare").stderr)
+            (data / "disc.txt").write_text(f"{image}\n")
+            self.assertRegex(start("--prepare").stderr, "SLES.000.?01")
+            self.assertIn("no disc image known yet", start("--inspect-disc").stderr)
+            image.unlink()
+            self.assertIn("no disc image known yet", start("--prepare").stderr)
+
     def test_no_part_of_the_setup_outlives_it(self):
         part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);print('up',flush=True);time.sleep(60)"
         setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together;together.run([sys.executable,'-c',{part!r}])"
