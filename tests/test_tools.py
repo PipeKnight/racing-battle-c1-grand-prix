@@ -94,6 +94,16 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
+    def test_controller_list_is_packed_and_named_to_the_game(self):
+        import package
+        listed = desktop.PAD_LIST.relative_to(ROOT).as_posix()
+        for name in (listed, *(f"third_party/gamecontrollerdb/{n}" for n in ("LICENSE", "COMMIT"))):
+            self.assertIn(name, package.TOOLS)
+            self.assertTrue((ROOT / name).is_file())
+        self.assertIn("PS2_PAD_LIST=str(PAD_LIST)", (ROOT / "tools/desktop.py").read_text(encoding="utf-8"))
+        commit = (ROOT / "third_party/gamecontrollerdb/COMMIT").read_text(encoding="utf-8").strip()
+        self.assertIn(commit, (ROOT / "README.md").read_text(encoding="utf-8"))
+
     def test_launcher_goes_straight_to_the_game(self):
         start = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
         self.assertEqual(start["opens"], "game")

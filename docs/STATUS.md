@@ -22,6 +22,11 @@ on it is pressed, with the usual layout. The change comes from my other PS2 port
 racing triggers (157) and with a wheel (22); against the old window code 63 of the 155 checks fail. A recorded lap of the
 C1 from power-on gives the same picture as 0.1.2 in all 161 compared places. No real controller was tried.
 
+**The community's list of controllers.** A controller without a layout in SDL is now looked up in SDL_GameControllerDB first
+(`third_party/gamecontrollerdb`, `patches/pad-list.patch`, from my Initial D port). SDL's own layouts and the player's changes come
+first. The test presses every button, hat and axis of all 71 entries for 8BitDo controllers on Windows: 151 checks, none fails.
+With a missing or a broken list the game runs and the controller gets the usual layout.
+
 ## 2026-12-26 · Version 0.1.2
 
 [Version 0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2) is out, built from c9de3a2. I tested exactly those files on
