@@ -42,7 +42,8 @@ had a crash at the start, and this game took that driver in the same way. `patch
 passes over it. The software renderer draws, and a note over the picture names the cause for 12 seconds; the setup says it too.
 I started the runner with a small test program, not with the game, on Linux: without a driver, with a software driver (lavapipe)
 and with the same asked for by name the note comes; with `PS2_GPU_SOFTWARE_ADAPTER=1` that driver is taken, and a real card is used as before.
-I saw the note on the screen. The package check now starts the runner as a player does, without choosing an API. It is **too slow to play** like that:
+In the first form of the patch the note never went away; my Wangan Midnight port corrected that. With the correction I looked at the
+window 90 times in 42 seconds: the note is there until 12 seconds after the start and then stays away. The package check now starts the runner as a player does, without choosing an API. It is **too slow to play** like that:
 at a race start with six cars the software renderer needs about 735 million processor cycles for a picture (E-cores of an i5-13500,
 300 pictures), so two cores at 1.7 GHz reach at best 5 pictures a second instead of 60. This is counted, not measured on such a computer.
 
