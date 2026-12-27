@@ -25,7 +25,9 @@ C1 from power-on gives the same picture as 0.1.2 in all 161 compared places. No 
 **The community's list of controllers.** A controller without a layout in SDL is now looked up in SDL_GameControllerDB first
 (`third_party/gamecontrollerdb`, `patches/pad-list.patch`, from my Initial D port). SDL's own layouts and the player's changes come
 first. The test presses every button, hat and axis of all 71 entries for 8BitDo controllers on Windows: 151 checks, none fails.
-With a missing or a broken list the game runs and the controller gets the usual layout.
+With a missing or a broken list the game runs and the controller gets the usual layout. Of several controllers of one model that
+only the list knows, connected at the same time, only the first one joined. My Bomberman Kart port found and corrected this. The
+test now plugs in two of them at once: 154 checks, none fails; without the correction one does.
 
 **A controller that comes back** after an empty battery or a loose cable belongs to the same player as before
 (`patches/pad-ports.patch`, from my Rumble Racing port). A message says whose controller is gone or back, and F1 has a page to swap
