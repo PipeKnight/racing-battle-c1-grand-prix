@@ -9,3 +9,6 @@ Not released yet. I collect here what changes after [0.1.2](RELEASE-0.1.2.md).
   wrong places, F1, Change keys swaps them. Tested with virtual controllers only.
 - **Saving:** the copy of the memory card that is written to disk about a second after a save is now made in small parts, so that it does
   not hold up a picture.
+- **A controller that comes back** after an empty battery or a loose cable belongs to the same player as before. A message says whose
+  controller is gone or back; F1, Change keys, Gamepad buttons, Controllers lets the players swap.
+- **The game pauses** by itself when the controller of player 1 goes away in a race.

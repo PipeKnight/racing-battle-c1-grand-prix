@@ -27,6 +27,14 @@ C1 from power-on gives the same picture as 0.1.2 in all 161 compared places. No 
 first. The test presses every button, hat and axis of all 71 entries for 8BitDo controllers on Windows: 151 checks, none fails.
 With a missing or a broken list the game runs and the controller gets the usual layout.
 
+**A controller that comes back** after an empty battery or a loose cable belongs to the same player as before
+(`patches/pad-ports.patch`, from my Rumble Racing port). A message says whose controller is gone or back, and F1 has a page to swap
+the controllers. With it the controller test has 180 checks in the classic layout and 182 with racing triggers, none fails. With all changes
+of this section but the two about RecompLauncher, the save of the lap record and the cold start after it give the same pictures as 0.1.2 (34 of 34 and
+108 of 108) and the same memory card. When the controller is pulled out in a race, the game now
+opens its own pause menu within 20 pictures; up to 0.1.2 it was never told. In my test a virtual controller came back
+200 pictures later, closed the menu with its first button and accelerated.
+
 ## 2026-12-26 · Version 0.1.2
 
 [Version 0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2) is out, built from c9de3a2. I tested exactly those files on
