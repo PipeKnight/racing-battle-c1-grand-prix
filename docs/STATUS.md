@@ -1,6 +1,23 @@
 # Status
 
-## 2026-12-26 · Changes after 0.1.2
+## 2026-12-27 · Changes after 0.1.2, for 1.0.0
+
+**Keys for driving** (`patches/driving-keys.patch`, from my Rally Evolved port with a table for this game). Up to 0.1.2 the brake was on B and the left mouse
+button and the handbrake on R. I pressed each of the controller's buttons in a lap of the C1 and in the menus to see what it does: Cross
+accelerates and chooses, Square brakes, Circle looks back, R2 is the handbrake, R3 changes the camera, L1 and R1 change gear with the shift assist off, Triangle
+goes back in menus, Start pauses. L2, L3, Select, the right stick and up and down did nothing that I could see in a race. Then I pressed the new keys in a real
+window (Linux, a virtual screen, software renderer): W, S, A, D, Space, B, C and Esc do in a race what the README says. The arrow
+keys for steering are bound to the same buttons as A and D; I have not seen them alone in a race. Esc is Triangle and Start together: it
+pauses, goes on, leaves a submenu, and does nothing in the main menu. E and Q were tried as buttons of the controller only. A `keys.ini` of 0.1.2 without
+a change got the new keys; one with a single key of its own stayed as it was, byte for byte.
+
+**A note how to leave the game** (`patches/start-hint.patch`, from the same port): "F1: menu and quit" stands over the first loading screen, clear of its text, and is gone
+in the sixth second.
+
+**A log line for slow seconds** (`patches/slow-seconds.patch`, from my Kaido Battle 2 port): it says how busy the processor was and how often the program waited for the
+graphics card. Seen in the log of a run on a busy computer.
+
+With these three the start of the game up to the first lap of the C1 gives the same pictures as before, 108 of 108, after the same number of processor cycles in the game.
 
 **No empty console beside the game on Windows.** RecompLauncher starts the EXE without hiding its console, so an empty window
 stood beside the game as long as it ran. Started with `--direct` and a console that nobody else uses, the EXE now lets go of
@@ -49,6 +66,15 @@ at a race start with six cars the software renderer needs about 735 million proc
 
 **Preparing the graphics card on a Mac.** This step of the setup opened a window without a screen, where SDL offers no Metal, so it could never
 work there; the setup said so and went on. Now it does without such a window, also from the Enthusia port. I have not run it on a Mac.
+
+**A setup that goes on.** The setup prepares the vector programs with three unseen drives. When one of them failed or took longer than an hour,
+for example on a slow computer, the whole setup failed, although the game was built. Now it goes on and says so, and the game compiles what is
+missing while it runs, which can stutter. It stops only when the game does not draw one picture in software either. Found in my Wangan
+Midnight port; the form comes from my port of The Fast and the Furious. Tested with a stand-in for the game (`tests/test_tools.py`), not on a slow computer.
+
+**Options without a disc.** Up to 0.1.2 the packages stopped when they were started with options but without `--disc`, although a start without
+options remembers the image. Now they take that one, and say what to do when there is none. From my Kaido Battle 2 port. Tested
+with made-up discs, the Windows program under Wine; `tools/package.py` repeats the test on Windows.
 
 ## 2026-12-26 · Version 0.1.2
 

@@ -4,8 +4,8 @@ An independent port of *Racing Battle: C1 Grand Prix* (レーシングバトル,
 compiles the game on your computer from your own disc and runs it in a window. It works with the Japanese disc
 `SLPM-65897`, version 1.03, only. The game's menus are in Japanese.
 
-**Early version.** A test program has driven it on Linux: a time attack on the C1, a licence test, two races against five
-cars and a drift battle, with money, car setup and lap record kept after a restart. **Nobody has played it by hand yet.**
+**Nobody has played it by hand yet.** A test program has driven it on Linux: a time attack on the C1, a licence test, two races against five
+cars and a drift battle, with money, car setup and lap record kept after a restart.
 Picture on a screen, sound from speakers, a real controller, and the game on a real Windows PC or Mac are untested. See
 [status](docs/STATUS.md) for what has been observed and [acceptance](docs/ACCEPTANCE.md) for what is open.
 
@@ -17,7 +17,7 @@ Finished versions are on the [releases page](https://github.com/PipeKnight/racin
 A new version runs the setup once more; memory card, keys and quick saves stay.
 
 The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core
-generation (2013, such as HD Graphics 4400) and older have neither. There the game starts from 0.1.3 on, but the processor has
+generation (2013, such as HD Graphics 4400) and older have neither. There the game starts from 1.0.0 on, but the processor has
 to draw the picture, and that is too slow to play.
 
 | System | File | Needed first |
@@ -45,7 +45,11 @@ newest file in the folder `logs` says why. Keep the image where it is. Memory
 card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\RacingBattleRecomp`,
 `~/.local/share/RacingBattleRecomp` or `~/Library/Application Support/RacingBattleRecomp`.
 
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit. A note at the start says so.
+- **Keyboard:** W accelerates, S brakes, A and D or the left and right arrow keys steer, Space is the handbrake, E and Q shift up and
+  down when the shift assist is off, C changes the camera, B looks back, Esc pauses. In the menus the arrow keys move, Enter
+  chooses and Esc goes back; W chooses, too, because the game has both on one button. An older `keys.ini` gets these keys only if none in
+  it was changed.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press
   a button on it. If its buttons are in the wrong places, F1,
   Change keys swaps them. If a pad has an X-input mode, that one is always known.
