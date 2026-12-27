@@ -98,3 +98,4 @@ pad-layout.patch
 pad-list.patch
 pad-ports.patch
 no-software-card.patch
+start-hint.patch
