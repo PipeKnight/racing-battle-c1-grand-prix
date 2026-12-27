@@ -37,6 +37,18 @@ of this section but the two about RecompLauncher, the save of the lap record and
 opens its own pause menu within 20 pictures; up to 0.1.2 it was never told. In my test a virtual controller came back
 200 pictures later, closed the menu with its first button and accelerated.
 
+**A computer without a usable graphics card.** Where Windows offers only Microsoft's Basic Render Driver, a player of my Enthusia port
+had a crash at the start, and this game took that driver in the same way. `patches/no-software-card.patch` from that port
+passes over it. The software renderer draws, and a note over the picture names the cause for 12 seconds; the setup says it too.
+I started the runner with a small test program, not with the game, on Linux: without a driver, with a software driver (lavapipe)
+and with the same asked for by name the note comes; with `PS2_GPU_SOFTWARE_ADAPTER=1` that driver is taken, and a real card is used as before.
+I saw the note on the screen. The package check now starts the runner as a player does, without choosing an API. It is **too slow to play** like that:
+at a race start with six cars the software renderer needs about 735 million processor cycles for a picture (E-cores of an i5-13500,
+300 pictures), so two cores at 1.7 GHz reach at best 5 pictures a second instead of 60. This is counted, not measured on such a computer.
+
+**Preparing the graphics card on a Mac.** This step of the setup opened a window without a screen, where SDL offers no Metal, so it could never
+work there; the setup said so and went on. Now it does without such a window, also from the Enthusia port. I have not run it on a Mac.
+
 ## 2026-12-26 · Version 0.1.2
 
 [Version 0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2) is out, built from c9de3a2. I tested exactly those files on

@@ -16,6 +16,10 @@ No game data is included. You need an `.iso` image of your own disc.
 Finished versions are on the [releases page](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases).
 A new version runs the setup once more; memory card, keys and quick saves stay.
 
+The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core
+generation (2013, such as HD Graphics 4400) and older have neither. There the game starts from 0.1.3 on, but the processor has
+to draw the picture, and that is too slow to play.
+
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `RacingBattle-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |

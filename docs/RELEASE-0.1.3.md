@@ -12,3 +12,7 @@ Not released yet. I collect here what changes after [0.1.2](RELEASE-0.1.2.md).
 - **A controller that comes back** after an empty battery or a loose cable belongs to the same player as before. A message says whose
   controller is gone or back; F1, Change keys, Gamepad buttons, Controllers lets the players swap.
 - **The game pauses** by itself when the controller of player 1 goes away in a race.
+- **Start without a usable graphics card:** on a computer whose graphics chip has neither Direct3D 12 nor Vulkan, such as the Intel HD
+  Graphics 4400 of 2013, the game could crash before it began. It starts now and says over the picture what is missing.
+  Without such a card it is too slow to play.
+- **Mac:** the setup can now prepare the graphics card, so the first picture should come sooner. Not tested with the game on a Mac.
