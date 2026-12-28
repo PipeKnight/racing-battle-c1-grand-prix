@@ -8,8 +8,8 @@ import tempfile
 import zipfile
 
 GAME = "racing-battle-c1-grand-prix"
-REV = "ead305f033643cf9d3239cf90acc2fb676a5052e"
-SHA256 = "51329cb4c34ed32ede3f57dfcb28b7711c7d5ed3aa55f45ecc25bd00c67627b4"
+REV = "66b45270e204a3ab83f134ead6c286b1915c12f9"
+SHA256 = "fb0a5707a4f2ae59b9a4790e5d349fd294e716e1352a223d042819345f69993a"
 ROOT = Path(__file__).resolve().parents[1]
 NAME = f"ps2-native-recomp-{REV}"
 
