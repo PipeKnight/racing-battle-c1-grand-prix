@@ -42,6 +42,8 @@ ripsnort, two come from my ports of The Fast and the Furious and WRC 3.
 - The package check now runs the backend's tests for this rounding and this clean-up as well.
 - Not taken: `vu1-exact-madd.patch` from my WRC ports adds exactly as the backend's interpreter does. The pictures then are almost the same as the
   interpreter's, but the thread needs 14 to 16 % more than before instead of less.
+- Tried and not taken, because they save nothing in this game: `upstream-timer-wait.patch` (the game spends practically nothing on reading timers) and
+  `upstream-decode-rows.patch` (as much picture data is decoded at the two race starts with it as without).
 
 ## 2026-12-28 · Version 1.0.0
 
