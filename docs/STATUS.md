@@ -21,6 +21,9 @@ patch from my port of The Fast and the Furious.
 - A fresh setup with the new version took 28 minutes on a busy server with two compile jobs, 5 of them for the vector programs. The next start loaded all
   162, and the garage gave the same four pictures as 1.0.0.
 - Not checked: races, drift battles and quest events other than these.
+- **The setup counts what was made.** Its last check compared the programs loaded at the next start with the places it had asked for. The generator may leave
+  a place to the interpreter, and then the setup would have said wrongly that not everything was prepared. With this disc all 162 compile, so nobody saw
+  that message. Fix and test come from my port of Battle Gear 3; the test fails with the old code.
 
 ## 2026-12-28 · Version 1.0.0
 
