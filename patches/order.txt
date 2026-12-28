@@ -94,3 +94,10 @@ sound-driver.patch
 silent-clock.patch
 fullscreen-guard.patch
 any-folder.patch
+pad-layout.patch
+pad-list.patch
+pad-ports.patch
+no-software-card.patch
+start-hint.patch
+slow-seconds.patch
+driving-keys.patch

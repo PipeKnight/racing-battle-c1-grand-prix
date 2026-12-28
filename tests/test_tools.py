@@ -94,6 +94,16 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
+    def test_controller_list_is_packed_and_named_to_the_game(self):
+        import package
+        listed = desktop.PAD_LIST.relative_to(ROOT).as_posix()
+        for name in (listed, *(f"third_party/gamecontrollerdb/{n}" for n in ("LICENSE", "COMMIT"))):
+            self.assertIn(name, package.TOOLS)
+            self.assertTrue((ROOT / name).is_file())
+        self.assertIn("PS2_PAD_LIST=str(PAD_LIST)", (ROOT / "tools/desktop.py").read_text(encoding="utf-8"))
+        commit = (ROOT / "third_party/gamecontrollerdb/COMMIT").read_text(encoding="utf-8").strip()
+        self.assertIn(commit, (ROOT / "README.md").read_text(encoding="utf-8"))
+
     def test_launcher_goes_straight_to_the_game(self):
         start = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
         self.assertEqual(start["opens"], "game")
@@ -171,6 +181,38 @@ class Player(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()) as out:
                     desktop.warm_card(Path(temp), command, "clang++")
                 self.assertIn("was not prepared", out.getvalue())
+
+    def test_the_setup_says_what_draws_the_picture(self):
+        card, end = "[gpu] Some card (1.0) on Vulkan", "[ee] stopped after 2 frames, 1 cycles: frame limit reached"
+        for lines, answer in (((card, end), "Graphics card ready"), ((card,), "was not prepared"), ((card, "[gpu] shader x FAILED", end), "was not prepared"),
+                              (("[gs] WebGPU unavailable, using the software renderer", end), "The processor will draw the picture")):
+            with self.subTest(lines), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as out:
+                desktop.warm_card(Path(temp), [sys.executable, "-c", f"print({chr(10).join(lines)!r})"], "clang++")
+            self.assertIn(answer, out.getvalue())
+
+    def test_vector_programs_that_cannot_be_prepared_do_not_stop_the_setup(self):
+        # A stand-in for the runner: it fails in every long run and passes the short one, or fails there too.
+        for short, passes in (("print('[ee] stopped after 1 frames, 1 cycles: frame limit reached')", True), ("raise SystemExit(1)", False)):
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                command = [sys.executable, "-c", f"import sys\nif sys.argv[sys.argv.index('--frames') + 1] == '1': {short}\nelse: raise SystemExit(1)"]
+                if passes:
+                    desktop.warm_or_say(Path(temp), command, "clang++")
+                    self.assertIn("were not all prepared", said.getvalue())
+                else:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        desktop.warm_or_say(Path(temp), command, "clang++")
+
+    def test_options_alone_take_the_disc_of_the_last_time(self):
+        with tempfile.TemporaryDirectory(prefix="data [test] ") as temp:
+            data, image = Path(temp), Path(temp) / "other game.iso"
+            image.write_bytes(b"".join(sectors(b"SLES_000.01")))
+            start = lambda *more: subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--data-dir", data, "--fullscreen", *more], capture_output=True, text=True)
+            self.assertIn("no disc image known yet", start("--prepare").stderr)
+            (data / "disc.txt").write_text(f"{image}\n")
+            self.assertRegex(start("--prepare").stderr, "SLES.000.?01")
+            self.assertIn("no disc image known yet", start("--inspect-disc").stderr)
+            image.unlink()
+            self.assertIn("no disc image known yet", start("--prepare").stderr)
 
     def test_no_part_of_the_setup_outlives_it(self):
         part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);print('up',flush=True);time.sleep(60)"

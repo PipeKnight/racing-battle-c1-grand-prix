@@ -1,6 +1,23 @@
 # Status
 
-## 2026-12-26 · Changes after 0.1.2
+## 2026-12-27 · Changes after 0.1.2, for 1.0.0
+
+**Keys for driving** (`patches/driving-keys.patch`, from my Rally Evolved port with a table for this game). Up to 0.1.2 the brake was on B and the left mouse
+button and the handbrake on R. I pressed each of the controller's buttons in a lap of the C1 and in the menus to see what it does: Cross
+accelerates and chooses, Square brakes, Circle looks back, R2 is the handbrake, R3 changes the camera, L1 and R1 change gear with the shift assist off, Triangle
+goes back in menus, Start pauses. L2, L3, Select, the right stick and up and down did nothing that I could see in a race. Then I pressed the new keys in a real
+window (Linux, a virtual screen, software renderer): W, S, A, D, Space, B, C and Esc do in a race what the README says. The arrow
+keys for steering are bound to the same buttons as A and D; I have not seen them alone in a race. Esc is Triangle and Start together: it
+pauses, goes on, leaves a submenu, and does nothing in the main menu. E and Q were tried as buttons of the controller only. A `keys.ini` of 0.1.2 without
+a change got the new keys; one with a single key of its own stayed as it was, byte for byte.
+
+**A note how to leave the game** (`patches/start-hint.patch`, from the same port): "F1: menu and quit" stands over the first loading screen, clear of its text, and is gone
+in the sixth second.
+
+**A log line for slow seconds** (`patches/slow-seconds.patch`, from my Kaido Battle 2 port): it says how busy the processor was and how often the program waited for the
+graphics card. Seen in the log of a run on a busy computer.
+
+With these three the start of the game up to the first lap of the C1 gives the same pictures as before, 108 of 108, after the same number of processor cycles in the game.
 
 **No empty console beside the game on Windows.** RecompLauncher starts the EXE without hiding its console, so an empty window
 stood beside the game as long as it ran. Started with `--direct` and a console that nobody else uses, the EXE now lets go of
@@ -8,6 +25,56 @@ it and passes the messages and the exit code on. The setup, a double-click and a
 correction comes from my Wangan Midnight port. I tested old and new EXE under Wine, started by a program with a window of its own,
 with a small program in the place of Python and the game: the old console was there each time I looked, the new one only for a
 moment before the game's window. Messages and exit codes are the same. Not seen on a real Windows PC with this game.
+
+**No hitch after a save.** About a second after a save the card file is written beside the running game. The copy of the
+whole card for that was made within one picture, which could hold it up; now it is made in 32 parts over 32 pictures. The new form of `patches/ps2-native-recomp-z-card-write.patch` comes
+from my WRC and Initial D ports, with their test for interrupted writes. I saved the C1 lap record with 0.1.2 and with the change:
+the same picture in all 34 compared places and the same memory card, byte for byte, also when the game was ended in the middle of
+the save and right after it. After a cold start with that card the record is there. The hitch itself I have not measured in
+this game. The inputs are `tests/c1-lap.inputs.gz` before frame 29300, then `tests/save-record.inputs`.
+
+**Controllers that SDL does not know.** Up to 0.1.2 a controller without a layout in SDL was ignored. Now it joins when a button
+on it is pressed, with the usual layout. The change comes from my other PS2 ports, in the form of the Rumble Racing port
+(`patches/pad-layout.patch`). The test program with virtual controllers passes in the classic layout (155 checks), with
+racing triggers (157) and with a wheel (22); against the old window code 63 of the 155 checks fail. A recorded lap of the
+C1 from power-on gives the same picture as 0.1.2 in all 161 compared places. No real controller was tried.
+
+**The community's list of controllers.** A controller without a layout in SDL is now looked up in SDL_GameControllerDB first
+(`third_party/gamecontrollerdb`, `patches/pad-list.patch`, from my Initial D port). SDL's own layouts and the player's changes come
+first. The test presses every button, hat and axis of all 71 entries for 8BitDo controllers on Windows: 151 checks, none fails.
+With a missing or a broken list the game runs and the controller gets the usual layout. Of several controllers of one model that
+only the list knows, connected at the same time, only the first one joined. My Bomberman Kart port found and corrected this. The
+test now plugs in two of them at once: 154 checks, none fails; without the correction one does.
+
+**A controller that comes back** after an empty battery or a loose cable belongs to the same player as before
+(`patches/pad-ports.patch`, from my Rumble Racing port). A message says whose controller is gone or back, and F1 has a page to swap
+the controllers. With it the controller test has 180 checks in the classic layout and 182 with racing triggers, none fails. With all changes
+of this section but the two about RecompLauncher, the save of the lap record and the cold start after it give the same pictures as 0.1.2 (34 of 34 and
+108 of 108) and the same memory card. When the controller is pulled out in a race, the game now
+opens its own pause menu within 20 pictures; up to 0.1.2 it was never told. In my test a virtual controller came back
+200 pictures later, closed the menu with its first button and accelerated.
+
+**A computer without a usable graphics card.** Where Windows offers only Microsoft's Basic Render Driver, a player of my Enthusia port
+had a crash at the start, and this game took that driver in the same way. `patches/no-software-card.patch` from that port
+passes over it. The software renderer draws, and a note over the picture names the cause for 12 seconds; the setup says it too.
+I started the runner with a small test program, not with the game, on Linux: without a driver, with a software driver (lavapipe)
+and with the same asked for by name the note comes; with `PS2_GPU_SOFTWARE_ADAPTER=1` that driver is taken, and a real card is used as before.
+In the first form of the patch the note never went away; my Wangan Midnight port corrected that. With the correction I looked at the
+window 90 times in 42 seconds: the note is there until 12 seconds after the start and then stays away. The package check now starts the runner as a player does, without choosing an API. It is **too slow to play** like that:
+at a race start with six cars the software renderer needs about 735 million processor cycles for a picture (E-cores of an i5-13500,
+300 pictures), so two cores at 1.7 GHz reach at best 5 pictures a second instead of 60. This is counted, not measured on such a computer.
+
+**Preparing the graphics card on a Mac.** This step of the setup opened a window without a screen, where SDL offers no Metal, so it could never
+work there; the setup said so and went on. Now it does without such a window, also from the Enthusia port. I have not run it on a Mac.
+
+**A setup that goes on.** The setup prepares the vector programs with three unseen drives. When one of them failed or took longer than an hour,
+for example on a slow computer, the whole setup failed, although the game was built. Now it goes on and says so, and the game compiles what is
+missing while it runs, which can stutter. It stops only when the game does not draw one picture in software either. Found in my Wangan
+Midnight port; the form comes from my port of The Fast and the Furious. Tested with a stand-in for the game (`tests/test_tools.py`), not on a slow computer.
+
+**Options without a disc.** Up to 0.1.2 the packages stopped when they were started with options but without `--disc`, although a start without
+options remembers the image. Now they take that one, and say what to do when there is none. From my Kaido Battle 2 port. Tested
+with made-up discs, the Windows program under Wine; `tools/package.py` repeats the test on Windows.
 
 ## 2026-12-26 · Version 0.1.2
 

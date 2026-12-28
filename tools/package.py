@@ -17,7 +17,7 @@ import backend
 from build import ROOT, run
 from desktop import ROUTES, TITLE, digest
 
-NEXT = "0.1.3"  # the only place that names the version
+NEXT = "1.0.0"  # the only place that names the version
 # A release build asks for this version by name (RELEASE_VERSION, set by a manual start of the workflow). Every other build says -dev.
 VERSION = NEXT if os.environ.get("RELEASE_VERSION") else NEXT + "-dev"
 if os.environ.get("RELEASE_VERSION") not in (None, "", NEXT):
@@ -26,7 +26,8 @@ NAME = "RacingBattle"
 APP_ID = "io.github.PipeKnight.RacingBattle"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py")
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py",
+         *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
 def text(path):
@@ -87,7 +88,7 @@ def support(dest, work):
         if os.name == "nt":
             (dest / "portable.ps1").write_text(portable_installer(source), encoding="utf-8-sig")
     for name in ("LICENSE", "patches/LICENSE", *TOOLS, *(f"tests/{r}.route" for r in ROUTES)):
-        (dest / name).parent.mkdir(exist_ok=True)
+        (dest / name).parent.mkdir(parents=True, exist_ok=True)
         (dest / name).write_bytes(text(ROOT / name))
     (dest / "VERSION").write_text(VERSION + "\n", newline="\n")
 
@@ -122,6 +123,14 @@ def recognises(program, stage):
     found = subprocess.run([program, "--inspect-disc", "--disc", disc], capture_output=True, text=True)
     if not found.returncode or "SLUS_207.21;1, version 1.01. Expected" not in found.stderr:
         raise RuntimeError(f"The Windows program did not say which disc it found: {found}")
+    data = stage / "made up data"  # with options but without --disc it takes the image of the last time, here the wrong one
+    data.mkdir()
+    for known in (False, True):
+        if known:
+            (data / "disc.txt").write_text(str(disc) + "\n", encoding="utf-8")
+        found = subprocess.run([program, "--prepare", "--fullscreen", "--data-dir", data], capture_output=True, text=True)
+        if not found.returncode or ("SLUS_207.21" if known else "No disc image known yet") not in found.stderr:
+            raise RuntimeError(f"The Windows program did not look for the disc of the last time: {found}")
     print(f"{program.name}: recognises the game wherever SYSTEM.CNF lies, and names another disc", flush=True)
 
 
