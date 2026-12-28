@@ -75,7 +75,8 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 ## Credits
 
 The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision plus the
-[patch stack](patches/order.txt) shared with my other PS2 ports. The entry point scan uses
+[patch stack](patches/order.txt) shared with my other PS2 ports. The patches whose names begin with `upstream-` are later changes from
+that project, by exoteric33, ripsnort and Stilgear; each file names its commits. The entry point scan uses
 [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence.
 

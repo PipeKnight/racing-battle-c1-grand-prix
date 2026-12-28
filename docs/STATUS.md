@@ -25,6 +25,24 @@ patch from my port of The Fast and the Furious.
   a place to the interpreter, and then the setup would have said wrongly that not everything was prepared. With this disc all 162 compile, so nobody saw
   that message. Fix and test come from my port of Battle Gear 3; the test fails with the old code.
 
+**Less work for the vector unit** (five patches at the end of `patches/order.txt`). The vector programs round toward zero, as the console does, and the
+processor itself cleans up tiny numbers. Most of the checks around each result are no longer needed. Three patches are later changes of ps2-native-recomp by exoteric33 and
+ripsnort, two come from my ports of The Fast and the Furious and WRC 3.
+
+| Million instructions a picture at the race start, vector unit's thread | before | now |
+| --- | --- | --- |
+| Suzuka East | 37.1 | 32.9 |
+| C1 | 31.8 | 27.8 |
+
+- That is 11 to 13 % less for this thread and about 4 % less for the whole game. These are counted instructions; no frame rate was measured.
+- In 15 drives (199 pictures) the cycle counts stay the same. 174 pictures differ in single pixels, mostly along edges and road markings; at worst 2122 of
+  286720 pixels differ clearly. I looked at the six pictures that differ most: nothing is missing or in another place.
+- Against the exact interpreter, in four short scenes: closer than before on the C1 and in the rain. On Suzuka East and in a drift battle slightly more
+  pixels differ, but fewer of them clearly.
+- The package check now runs the backend's tests for this rounding and this clean-up as well.
+- Not taken: `vu1-exact-madd.patch` from my WRC ports adds exactly as the backend's interpreter does. The pictures then are almost the same as the
+  interpreter's, but the thread needs 14 to 16 % more than before instead of less.
+
 ## 2026-12-28 · Version 1.0.0
 
 [Run 52176900690](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52176900690) built the packages for Windows, Linux and macOS from
