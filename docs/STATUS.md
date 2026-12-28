@@ -1,5 +1,27 @@
 # Status
 
+## 2026-12-28 · Changes after 1.0.0
+
+**All vector programs are ready before the first race** (`tools/vectors.py`, `patches/vu1-prepare-programs.patch`). The setup of 1.0.0 played three unseen
+drives and compiled the 47 vector programs that they started. The first race on the C1, the first race on Suzuka East, the first drift battle and the
+garage in Quest Mode each still compiled two more while playing. Until such a program is ready, the slow interpreter runs it, and the game can stutter. Now the setup
+finds every place in the player's own boot program where a vector program can start, 162 of them, and compiles them all. One unseen drive is left; it shows
+that the game runs with them. No address is written down. The search comes from my Kaido Battle 2 port, its method from my TOCA Race Driver ports, and the
+patch from my port of The Fast and the Furious.
+
+| | 1.0.0 | now |
+| --- | --- | --- |
+| Vector programs from the setup | 47 | 162 |
+| Compiled later: race on the C1, race on Suzuka East, drift battle, garage | 2 each | 0 |
+| Compiled later: a lap of the C1, nine other time attack courses, one drive in the rain | 0 | 0 |
+| Processor time of this step | 441 s | 471 s |
+| Size | 1.2 MB | 4.9 MB |
+
+- With the old and the new programs, 199 of 199 pictures of these 15 drives are identical, and so are the cycle counts.
+- A fresh setup with the new version took 28 minutes on a busy server with two compile jobs, 5 of them for the vector programs. The next start loaded all
+  162, and the garage gave the same four pictures as 1.0.0.
+- Not checked: races, drift battles and quest events other than these.
+
 ## 2026-12-28 · Version 1.0.0
 
 [Run 52176900690](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52176900690) built the packages for Windows, Linux and macOS from
