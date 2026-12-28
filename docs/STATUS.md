@@ -1,5 +1,24 @@
 # Status
 
+## 2026-12-28 · Version 1.0.0
+
+[Run 52176900690](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52176900690) built the packages for Windows, Linux and macOS from
+e0b2f75. I checked the finished files on Linux; the server was busy, so none of this says anything about speed.
+
+- **Windows EXE, under Wine:** accepts the real disc and begins the setup; refuses another game and a file of zeros. Wine has no real PowerShell, so the
+  setup ends there at the build tools.
+- **Fresh setup** with only the programs of SteamOS, in a folder with spaces and brackets: finished, all 47 vector programs and the graphics card
+  prepared. The build tools came from a copy.
+- **Update over 0.1.2:** memory card, a `keys.ini` with one key of its own and 20 quick saves are the same files afterwards, and the compiled 0.1.2 is gone. F8 in
+  1.0.0 loaded a quick save that F5 had made in 0.1.2, and showed the same scene. A saved game from the card gives the same picture as in 0.1.2 in 75 of 75
+  places, a saved state of 0.1.2 in 50 of 50.
+- **Settings:** the game started with every choice in the RecompLauncher profile, and with options but without `--disc`.
+- **Keys**, with the `keys.ini` that 1.0.0 wrote itself: A, D and the left and right arrow keys each steer the right way. With the shift assist off, E went from
+  third to fifth gear in two presses and Q back to fourth.
+- **On the graphics card** (NVIDIA RTX 4000 SFF Ada, Vulkan) the fresh and the updated installation show the opening screens cleanly in a window.
+- **Sound chip:** in one of my other ports a fault started engine sounds again up to 690 times a second. Not here: in the first 20 seconds of the race against five cars
+  78 voices start, and no sound starts again within 50 ms.
+
 ## 2026-12-27 · Changes after 0.1.2, for 1.0.0
 
 **Keys for driving** (`patches/driving-keys.patch`, from my Rally Evolved port with a table for this game). Up to 0.1.2 the brake was on B and the left mouse
@@ -7,8 +26,8 @@ button and the handbrake on R. I pressed each of the controller's buttons in a l
 accelerates and chooses, Square brakes, Circle looks back, R2 is the handbrake, R3 changes the camera, L1 and R1 change gear with the shift assist off, Triangle
 goes back in menus, Start pauses. L2, L3, Select, the right stick and up and down did nothing that I could see in a race. Then I pressed the new keys in a real
 window (Linux, a virtual screen, software renderer): W, S, A, D, Space, B, C and Esc do in a race what the README says. The arrow
-keys for steering are bound to the same buttons as A and D; I have not seen them alone in a race. Esc is Triangle and Start together: it
-pauses, goes on, leaves a submenu, and does nothing in the main menu. E and Q were tried as buttons of the controller only. A `keys.ini` of 0.1.2 without
+keys, E and Q followed in the finished version, see above. Esc is Triangle and Start together: it
+pauses, goes on, leaves a submenu, and does nothing in the main menu. A `keys.ini` of 0.1.2 without
 a change got the new keys; one with a single key of its own stayed as it was, byte for byte.
 
 **A note how to leave the game** (`patches/start-hint.patch`, from the same port): "F1: menu and quit" stands over the first loading screen, clear of its text, and is gone
