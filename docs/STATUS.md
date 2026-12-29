@@ -6,6 +6,9 @@
 Windows, the start no longer compiles the shaders of resolutions that are not in use. The first change to another resolution by hand can then take longer. Auto keeps its
 fast return to 1x. DXC, Vulkan and Metal do what they did before. Not yet tried with this game on Windows.
 
+**Tried and not taken: a short way for the main processor's sums and products.** It gave the same bits and flags as the present code in 256 million comparisons, but games
+use many round numbers, and those take the short way and the long one. At the race start on Suzuka East the thread needed 39.3 instead of 38.8 million instructions a picture.
+
 ## 2026-12-29 · Version 1.0.1
 
 [Released](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v1.0.1) from 5c66b80.
