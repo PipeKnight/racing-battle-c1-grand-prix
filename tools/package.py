@@ -26,7 +26,7 @@ NAME = "RacingBattle"
 APP_ID = "io.github.PipeKnight.RacingBattle"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/vectors.py",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 

@@ -196,11 +196,56 @@ class Player(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
                 command = [sys.executable, "-c", f"import sys\nif sys.argv[sys.argv.index('--frames') + 1] == '1': {short}\nelse: raise SystemExit(1)"]
                 if passes:
-                    desktop.warm_or_say(Path(temp), command, "clang++")
+                    desktop.warm_or_say(Path(temp), command, "clang++", b"")
                     self.assertIn("were not all prepared", said.getvalue())
                 else:
                     with self.assertRaises(subprocess.CalledProcessError):
-                        desktop.warm_or_say(Path(temp), command, "clang++")
+                        desktop.warm_or_say(Path(temp), command, "clang++", b"")
+
+    def test_the_package_holds_every_tool_that_the_setup_loads(self):
+        import package
+        with tempfile.TemporaryDirectory() as temp:
+            for name in package.TOOLS:
+                (Path(temp) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(temp) / name).write_bytes((ROOT / name).read_bytes())
+            result = subprocess.run([sys.executable, "-I", "-B", Path(temp) / "tools/desktop.py", "--help"], cwd=temp, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_the_setup_counts_the_vector_programs_that_were_made(self):
+        """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter.
+        From the Battle Gear 3 project."""
+        prepare = ("'[vu-live +9.1s] 24 new vector programs compiled in 9.0 s (22 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in\\n"
+                   "[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in'")
+        runner = ("import sys; n = sys.argv[sys.argv.index('--frames') + 1]; "
+                  f"print('[vu-live +0.0s] loaded %d compiled vector programs from 2 files in vu' if n == '1' else {prepare}); "
+                  "print(f'[ps2run] stopped after {n} frames: frame limit reached')")
+        for loaded, right in ((24, True), (26, False), (22, False)):
+            with self.subTest(loaded), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                command = [sys.executable, "-c", runner % loaded]
+                if right:
+                    desktop.warm(Path(temp), command, "clang++", b"")
+                    self.assertIn("24 vector programs ready; 2 places left out", said.getvalue())
+                else:
+                    with self.assertRaisesRegex(RuntimeError, f"24 vector programs were compiled, but the next start loaded {loaded}"):
+                        desktop.warm(Path(temp), command, "clang++", b"")
+
+    def test_vector_programs_are_found_in_the_boot_program(self):
+        import vectors
+        idle, end, jump, call, back, branch = (struct.pack("<II", low, 0x2FF | up) for low, up in (
+            (0x8000033C, 0), (0x8000033C, 1 << 30), (0x20 << 25, 0), (0x21 << 25, 0), (0x24 << 25, 0), (0x28 << 25, 0)))
+        number = struct.pack("<II", 0x21 << 25, 0x2FF | 1 << 31)  # the lower half is a number, not a call
+        code = bytearray(idle * 300)
+        for place, one in ((2, end), (10, jump), (20, call), (30, back), (40, branch), (50, number), (299, end)):
+            code[place * 8:place * 8 + 8] = one
+        first = struct.pack("<I", 0x4A000000) + code[:2048] + bytes(4)  # 256 instructions at most in one command
+        second = struct.pack("<I", 0x4A000000 | 44 << 16 | 256) + code[2048:]
+        noise = struct.pack("<I", 0x4A000000 | 4 << 16) + bytes(range(1, 33))  # looks like a command, but holds no code
+        program = bytes(4) + first + second + bytes(4) + noise + bytes(64)
+        self.assertEqual(list(vectors.modules(program)), [(0, bytes(code))])
+        found = dict(vectors.images(program))
+        self.assertEqual(sorted(found), ["0_0000.bin", "0_0020.bin", "0_0060.bin", "0_00B0.bin", "0_0100.bin"])
+        self.assertEqual(set(found.values()), {bytes(code).ljust(16384, b"\0")})
+        self.assertEqual(list(vectors.images(b"")), [])
 
     def test_options_alone_take_the_disc_of_the_last_time(self):
         with tempfile.TemporaryDirectory(prefix="data [test] ") as temp:

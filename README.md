@@ -3,7 +3,7 @@
 ## Building with ps2nr
 
 This checkout uses [PipeKnight/ps2nr](https://github.com/PipeKnight/ps2nr)
-at `66b45270e204a3ab83f134ead6c286b1915c12f9`. Clone it beside this repository or set
+at `4814ac0986bfa44f2387a50639f03c59c9d61b11`. Clone it beside this repository or set
 `PIPEKNIGHT_PS2_SOURCE` to the checkout. Setup exports the game profile and verifies its
 SHA-256 offline. `patches/` records the original changes; the ps2nr profile replaces
 that patch series. The migration is still undergoing gameplay and platform checks.
@@ -89,7 +89,8 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 ## Credits
 
 The runtime is [ps2nr](https://github.com/PipeKnight/ps2nr), adapted from ps2-native-recomp by exoteric33 and the
-[patch stack](patches/order.txt) shared with my other PS2 ports. The entry point scan uses
+[patch stack](patches/order.txt) shared with my other PS2 ports. The patches whose names begin with `upstream-` are later changes from
+that project, by exoteric33, ripsnort and Stilgear; each file names its commits. The entry point scan uses
 [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence.
 

@@ -1,5 +1,66 @@
 # Status
 
+## 2026-12-28 · Changes after 1.0.0
+
+**All vector programs are ready before the first race** (`tools/vectors.py`, `patches/vu1-prepare-programs.patch`). The setup of 1.0.0 played three unseen
+drives and compiled the 47 vector programs that they started. The first race on the C1, the first race on Suzuka East, the first drift battle and the
+garage in Quest Mode each still compiled two more while playing. Until such a program is ready, the slow interpreter runs it, and the game can stutter. Now the setup
+finds every place in the player's own boot program where a vector program can start, 162 of them, and compiles them all. One unseen drive is left; it shows
+that the game runs with them. No address is written down. The search comes from my Kaido Battle 2 port, its method from my TOCA Race Driver ports, and the
+patch from my port of The Fast and the Furious.
+
+| | 1.0.0 | now |
+| --- | --- | --- |
+| Vector programs from the setup | 47 | 162 |
+| Compiled later: race on the C1, race on Suzuka East, drift battle, garage | 2 each | 0 |
+| Compiled later: a lap of the C1, nine other time attack courses, one drive in the rain | 0 | 0 |
+| Processor time of this step | 441 s | 471 s |
+| Size | 1.2 MB | 4.9 MB |
+
+- With the old and the new programs, 199 of 199 pictures of these 15 drives are identical, and so are the cycle counts.
+- A fresh setup with the new version took 28 minutes on a busy server with two compile jobs, 5 of them for the vector programs. The next start loaded all
+  162, and the garage gave the same four pictures as 1.0.0.
+- Not checked: races, drift battles and quest events other than these.
+- **The setup counts what was made.** Its last check compared the programs loaded at the next start with the places it had asked for. The generator may leave
+  a place to the interpreter, and then the setup would have said wrongly that not everything was prepared. With this disc all 162 compile, so nobody saw
+  that message. Fix and test come from my port of Battle Gear 3; the test fails with the old code.
+
+**Less work for the vector unit** (five patches at the end of `patches/order.txt`). The vector programs round toward zero, as the console does, and the
+processor itself cleans up tiny numbers. Most of the checks around each result are no longer needed. Three patches are later changes of ps2-native-recomp by exoteric33 and
+ripsnort, two come from my ports of The Fast and the Furious and WRC 3.
+
+| Million instructions a picture at the race start, vector unit's thread | before | now |
+| --- | --- | --- |
+| Suzuka East | 37.1 | 32.9 |
+| C1 | 31.8 | 27.8 |
+
+- That is 11 to 13 % less for this thread and about 4 % less for the whole game. These are counted instructions; no frame rate was measured.
+- In 15 drives (199 pictures) the cycle counts stay the same. 174 pictures differ in single pixels, mostly along edges and road markings; at worst 2122 of
+  286720 pixels differ clearly. I looked at the six pictures that differ most: nothing is missing or in another place.
+- Against the exact interpreter, in four short scenes: closer than before on the C1 and in the rain. On Suzuka East and in a drift battle slightly more
+  pixels differ, but fewer of them clearly.
+- The package check now runs the backend's tests for this rounding and this clean-up as well.
+- Not taken: `vu1-exact-madd.patch` from my WRC ports adds exactly as the backend's interpreter does. The pictures then are almost the same as the
+  interpreter's, but the thread needs 14 to 16 % more than before instead of less.
+- Tried and not taken, because they save nothing in this game: `upstream-timer-wait.patch` (the game spends practically nothing on reading timers) and
+  `upstream-decode-rows.patch` (as much picture data is decoded at the two race starts with it as without).
+
+**A short way for the most frequent vector data commands** (`patches/vif-quick-commands.patch`, new). At a race start the game sends about 46,000 of these
+commands a picture on Suzuka East, more than a third of them empty. Each went through every check, once in the game's thread and once in the vector unit's. Now a row of empty commands is
+read in one go, and two other frequent kinds are done in place.
+
+| Million instructions a picture at the race start | before | now |
+| --- | --- | --- |
+| Suzuka East: game's thread / vector unit's thread | 40.9 / 33.0 | 38.8 / 31.7 |
+| C1: game's thread / vector unit's thread | 37.5 / 27.8 | 36.2 / 27.0 |
+
+- That is about 3 % less for the whole game on Suzuka East and a little over 2 % on the C1. Again these are counted instructions, not a frame rate.
+- Nothing else changes: 66 of 66 pictures of six drives on one thread and 170 of 170 pictures of four short scenes with the player's threads are identical,
+  and so are the cycle counts and the number of commands of each kind.
+- `ps2vifquicktest` compares 40,000 random command lists on both ways; it fails with each of four faults that I built in. It is part of the package check.
+  `PS2_VIF_QUICK=0` switches the short way off.
+- Not checked: Windows and macOS.
+
 ## 2026-12-28 · Version 1.0.0
 
 [Run 52176900690](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52176900690) built the packages for Windows, Linux and macOS from
