@@ -2,6 +2,19 @@
 
 ## 2026-12-29 · Changes after 1.0.1
 
+**Less work for the I/O processor on the C1** (`patches/iop-held-blocks.patch`, new). The game's music driver does most of its work with interrupts switched off. When a
+more important thread becomes ready meanwhile, the switch has to wait. The emulation then left its interpreter after every single instruction, about 16,000 times a picture
+on the C1 and hardly ever on Suzuka. Now whole blocks run in this state, up to the next event. An instruction that can look at the time, reach the hardware or call the
+kernel still runs alone.
+
+- At the race start on the C1 the whole game needs 2.65 million instructions a picture less, about 3 %. On Suzuka nothing changes. These are counted instructions; no frame rate
+  was measured.
+- Five drives with and without the change: the whole races on the C1 and on Suzuka East, the drift battle, the garage and a drive in the rain. All 53 pictures compared,
+  the cycle counts and 766 seconds of the sound chip's output are the same.
+- `ps2iopheldtest` runs 150 random programs both ways and compares registers, memory, time and thread switches. It fails with each of five faults that I built in. It is
+  part of the package check. `PS2_IOP_HOLD_BLOCKS=0` switches the change off.
+- Checked on Linux only.
+
 **Direct3D 12 with the older FXC shader compiler** (`patches/ps2-native-recomp-z-zzzzzzzzzzzzzzzzzz-scale-cache.patch`, changed). When Direct3D 12 falls back to FXC on
 Windows, the start no longer compiles the shaders of resolutions that are not in use. The first change to another resolution by hand can then take longer. Auto keeps its
 fast return to 1x. DXC, Vulkan and Metal do what they did before. Not yet tried with this game on Windows.
