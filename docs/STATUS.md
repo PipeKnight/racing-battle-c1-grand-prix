@@ -20,6 +20,9 @@ tried the whole way from RecompLauncher into this game on such a computer.
   1.0.0 loads in 1.0.1; from there on 50 of 50 pictures are the same as in a run from the start.
 - With the build that the updated installation made, the whole race on Suzuka East and the drift battle give the pictures of the build I had checked before, 13 of
   13, with the same cycle counts. Nothing was compiled while driving.
+- Sound: the builds that the setups of 1.0.0 and 1.0.1 made, from power-on over the menus into a time attack on the C1. In 10,200 pictures the emulated sound chip puts out
+  169.9 seconds, 139 of them not silent. 1.0.0 and 1.0.1 give the same bytes and the same cycle count, and so does 1.0.0 run a second time. No other car drives there, and
+  nobody listened.
 - All settings of the RecompLauncher profile start the game. This was tried without RecompLauncher.
 - Both installations show the game's first pictures in a window on the graphics card. The race itself was not drawn on the card with these files.
 
