@@ -1,6 +1,14 @@
 # Status
 
+## 2026-12-29 · Changes after 1.0.1
+
+**Direct3D 12 with the older FXC shader compiler** (`patches/ps2-native-recomp-z-zzzzzzzzzzzzzzzzzz-scale-cache.patch`, changed). When Direct3D 12 falls back to FXC on
+Windows, the start no longer compiles the shaders of resolutions that are not in use. The first change to another resolution by hand can then take longer. Auto keeps its
+fast return to 1x. DXC, Vulkan and Metal do what they did before. Not yet tried with this game on Windows.
+
 ## 2026-12-29 · Version 1.0.1
+
+[Released](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v1.0.1) from 5c66b80.
 
 **The game may not start from RecompLauncher on Windows: "[WinError 50] The request is not supported".** RecompLauncher starts the finished game with
 `--direct`. The EXE then closes its own empty console, but the number of that console's input stayed behind and went on to Python. Python copies the input for
@@ -11,6 +19,20 @@ tried the whole way from RecompLauncher into this game on such a computer.
 
 **Not in this version:** a short way for the most frequent vector data commands (commit 5cc24bb). Its test passes on Linux, but on GitHub's Mac it did not end within
 120 seconds, and I don't know yet whether the test or the short way is the reason. It comes back when that is known.
+
+**The finished files of 1.0.1**, from [run 52476942770](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52476942770), on Linux:
+
+- Compared with the published 1.0.0, only the files that this version changes differ, in the packages for all three systems. The checksums are right.
+- The Windows EXE accepts the real disc under Wine and refuses another game and a file that is no disc image. It was not used to play.
+- A fresh setup and an update over 1.0.0 both finish; the update removes the old compiled game. Memory card, keys and 20 quick saves stay as they were. A quick save of
+  1.0.0 loads in 1.0.1; from there on 50 of 50 pictures are the same as in a run from the start.
+- With the build that the updated installation made, the whole race on Suzuka East and the drift battle give the pictures of the build I had checked before, 13 of
+  13, with the same cycle counts. Nothing was compiled while driving.
+- Sound: the builds that the setups of 1.0.0 and 1.0.1 made, from power-on over the menus into a time attack on the C1. In 10,200 pictures the emulated sound chip puts out
+  169.9 seconds, 139 of them not silent. 1.0.0 and 1.0.1 give the same bytes and the same cycle count, and so does 1.0.0 run a second time. No other car drives there.
+  The first 72 seconds of the race against five cars on Suzuka East, from the same saved start, also give the same bytes (compared after the release). Nobody listened.
+- All settings of the RecompLauncher profile start the game. This was tried without RecompLauncher.
+- Both installations show the game's first pictures in a window on the graphics card. The race itself was not drawn on the card with these files.
 
 
 **All vector programs are ready before the first race** (`tools/vectors.py`, `patches/vu1-prepare-programs.patch`). The setup of 1.0.0 played three unseen

@@ -1,12 +1,10 @@
-On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
-
 This update fixes a **Windows start error**: the game may not start from RecompLauncher and say "[WinError 50] The request is not supported". If you play Racing Battle on Windows, please take it.
 
 ### Changes since 1.0.0
 
 - **Windows:** when RecompLauncher starts the finished game, my own start program could pass on an input that no longer exists, and the start failed with "[WinError 50] The request is not supported" or "[WinError 6] The handle is invalid". That is fixed. The mistake was mine, not RecompLauncher's. I'm sorry about that.
 - **Fewer stutters:** the setup now prepares all 162 of the game's vector programs. Before, it prepared 47, and the first race on the C1, the first race on Suzuka East, the first drift battle and the garage in Quest Mode each still had to compile two while you played.
-- **A little less work for the processor:** at the start of a race the game needs about 4 % fewer instructions, which helps slow computers most. Single pixels along edges can look different from 1.0.0.
+- **A little less work for the processor:** at the start of a race the game needs about 4 % fewer instructions, which helps slow computers most. On a Mac the gain is smaller, because one part of it works only on Intel and AMD processors. Single pixels along edges can look different from 1.0.0.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, your own keys, settings and quick saves stay.
 
@@ -41,6 +39,7 @@ With a controller the classic layout is the default. For analog triggers, launch
 
 - **The start error:** in my port of Kaido Battle 2, which has the same start program, the old EXE fails with this error on GitHub's Windows Server 2022 and 2025, and the changed one passes on a usable input. **Nobody has tried the whole way from RecompLauncher into the game on such a computer.** If it still does not start, please tell me.
 - **Whole races with the changed vector code:** a race with six cars on the C1 and one on Suzuka East, both to the finish, more than a lap of the C1 alone, a drift battle, the garage, nine other time attack courses and a drive in the rain. Nothing is missing or in another place in the pictures I looked at, and nothing had to be compiled while driving.
+- **Sound:** the emulated sound chip puts out the same as in 1.0.0, byte for byte, in 170 seconds from the start of the game over the menus into a time attack on the C1.
 - **Less work:** counted instructions at two race starts. I measured no frame rate.
 - **From earlier versions:** every controller button in a lap and in the menus, the driving keys in a real window, saving and loading of the lap record, money and car setup after a restart, and virtual controllers with all 71 layouts of the list for 8BitDo controllers.
 - **Speed:** measured with a build from before 0.1.1. In a tiny test window, the start of a race with six cars on the C1 reached 87 pictures a second at 4x on four slow processor cores, and 115 at 2x on two. The game needs 60. The graphics card was a fast one (NVIDIA RTX 4000 SFF Ada).
