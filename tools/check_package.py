@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 # Tests of the runtime's own patches that need no game data, no display and no graphics card
-TESTS = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2decodeindextest", "ps2drawsetuptest", "ps2vuroundtest", "ps2vucleanuptest")
+TESTS = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2decodeindextest", "ps2drawsetuptest", "ps2vuroundtest", "ps2vucleanuptest", "ps2vifquicktest")
 
 
 def fixture():

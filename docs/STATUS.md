@@ -45,6 +45,22 @@ ripsnort, two come from my ports of The Fast and the Furious and WRC 3.
 - Tried and not taken, because they save nothing in this game: `upstream-timer-wait.patch` (the game spends practically nothing on reading timers) and
   `upstream-decode-rows.patch` (as much picture data is decoded at the two race starts with it as without).
 
+**A short way for the most frequent vector data commands** (`patches/vif-quick-commands.patch`, new). At a race start the game sends about 46,000 of these
+commands a picture on Suzuka East, more than a third of them empty. Each went through every check, once in the game's thread and once in the vector unit's. Now a row of empty commands is
+read in one go, and two other frequent kinds are done in place.
+
+| Million instructions a picture at the race start | before | now |
+| --- | --- | --- |
+| Suzuka East: game's thread / vector unit's thread | 40.9 / 33.0 | 38.8 / 31.7 |
+| C1: game's thread / vector unit's thread | 37.5 / 27.8 | 36.2 / 27.0 |
+
+- That is about 3 % less for the whole game on Suzuka East and a little over 2 % on the C1. Again these are counted instructions, not a frame rate.
+- Nothing else changes: 66 of 66 pictures of six drives on one thread and 170 of 170 pictures of four short scenes with the player's threads are identical,
+  and so are the cycle counts and the number of commands of each kind.
+- `ps2vifquicktest` compares 40,000 random command lists on both ways; it fails with each of four faults that I built in. It is part of the package check.
+  `PS2_VIF_QUICK=0` switches the short way off.
+- Not checked: Windows and macOS.
+
 ## 2026-12-28 · Version 1.0.0
 
 [Run 52176900690](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52176900690) built the packages for Windows, Linux and macOS from
