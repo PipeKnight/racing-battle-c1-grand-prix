@@ -1,3 +1,5 @@
+On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
+
 This update fixes a **Windows start error**: the game may not start from RecompLauncher and say "[WinError 50] The request is not supported". If you play Racing Battle on Windows, please take it.
 
 ### Changes since 1.0.0
