@@ -17,7 +17,7 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
 - [x] Throttle and brake follow the pressure, from first reaction to full, in the game
 - [ ] A real controller: classic layout and racing triggers
 - [x] Windows x64, Linux x64 and macOS arm64 packages from one commit
-      ([run 52476942770](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52476942770), 5c66b80, version 1.0.1;
+      ([run 52476942770](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52476942770), 5c66b80, released as [1.0.1](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v1.0.1);
       [run 52176900690](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52176900690), e0b2f75, version 1.0.0;
       [run 51954010612](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51954010612), c9de3a2, released as [0.1.2](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.2);
       [run 51892858094](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51892858094), 52b7dd8, released as [0.1.1](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.1);

@@ -1,6 +1,14 @@
 # Status
 
+## 2026-12-29 · Changes after 1.0.1
+
+**Direct3D 12 with the older FXC shader compiler** (`patches/ps2-native-recomp-z-zzzzzzzzzzzzzzzzzz-scale-cache.patch`, changed). When Direct3D 12 falls back to FXC on
+Windows, the start no longer compiles the shaders of resolutions that are not in use. The first change to another resolution by hand can then take longer. Auto keeps its
+fast return to 1x. DXC, Vulkan and Metal do what they did before. Not yet tried with this game on Windows.
+
 ## 2026-12-29 · Version 1.0.1
+
+[Released](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v1.0.1) from 5c66b80.
 
 **The game may not start from RecompLauncher on Windows: "[WinError 50] The request is not supported".** RecompLauncher starts the finished game with
 `--direct`. The EXE then closes its own empty console, but the number of that console's input stayed behind and went on to Python. Python copies the input for
