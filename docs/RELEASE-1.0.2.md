@@ -1,7 +1,11 @@
 ### Changes since 1.0.1
 
 - **Faster start on some Windows PCs:** when Direct3D 12 uses the older FXC shader compiler, the start now skips the shaders of resolutions that you don't use. The first time you change to another resolution by hand, the picture can stand still for some seconds. Auto still prepares its way back to 1x. With the DXC compiler, Vulkan and Metal nothing changes.
-- **Less work for the processor on the C1:** at the start of a race there the game needs about 3 % fewer instructions, with the same pictures and the same sound. On Suzuka East nothing changes.
+- **Less work for the processor:** at the start of a race the game needs about 5 % fewer instructions on the C1 and about 3 % on Suzuka East, with the same pictures and the same sound.
+- **The setup says how far it is:** it now counts its long steps. Before, one line could stand still for minutes and look like a hang.
+- **Second start:** if the game is already running, the port now says so and ends. Before, the second start waited without a word.
+- **Closed setup:** if you end the setup by force, its compilers end too. On Windows everything now ends together with the EXE, the game as well, so a save that is just being written can be lost.
+- **Windows, `keys.ini`:** if you open it from the F1 menu, your editor stays open after the game ends. After a first start, 1.0.1 could close it with unsaved text.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, your own keys, settings and quick saves stay.
 
@@ -36,7 +40,10 @@ With a controller the classic layout is the default. For analog triggers, launch
 
 **I have not played this version by hand.** Test programs did all of this, on Linux:
 
-- **The change for the C1:** whole races on the C1 and on Suzuka East, a drift battle, the garage and a drive in the rain, each with and without it. The pictures I compared, the game's timing and 766 seconds of the emulated sound chip's output are the same. I counted instructions and measured no frame rate.
+- **Less work for the processor:** whole races on the C1 and on Suzuka East with the finished setup. The 33 pictures I compared, the game's timing and nine minutes of the emulated sound chip's output are the same as before. I counted instructions, each change on its own, and measured no frame rate.
+- **The setup, with my disc:** closed by force at three steps, it left nothing running, and the next setup finished. A first setup from an empty folder with two compile jobs took 30 minutes on a busy server. The longest time without news in it was 31 seconds, and the bar never went back.
+- **A second start** while the game was running, in four ways: refused within half a second, and the first game went on to its end.
+- **The Windows program,** under Wine and with small programs in place of the setup: ended by force, it takes the setup with it.
 - **The faster start with FXC:** not tried with this game on Windows. In my port of Battle Gear 3 I took the same path with Vulkan on Linux: the first change to each other resolution stood still for about 6 seconds, later ones for half a second.
 - **From earlier versions:** every controller button in a lap and in the menus, the driving keys in a real window, saving and loading of the lap record, money and car setup after a restart, and virtual controllers with all 71 layouts of the list for 8BitDo controllers.
 - **Speed:** measured with a build from before 0.1.1. In a tiny test window, the start of a race with six cars on the C1 reached 87 pictures a second at 4x on four slow processor cores, and 115 at 2x on two. The game needs 60. The graphics card was a fast one (NVIDIA RTX 4000 SFF Ada).

@@ -329,7 +329,7 @@ class Player(unittest.TestCase):
             self.assertIn("no disc image known yet", start("--prepare").stderr)
 
     def test_no_part_of_the_setup_outlives_it(self):
-        part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);print('up',flush=True);time.sleep(60)"
+        part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True);print('up',flush=True);time.sleep(60)"
         setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together;together.run([sys.executable,'-c',{part!r}])"
         with subprocess.Popen([sys.executable, "-c", setup], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
             self.assertEqual(process.stdout.readline().strip(), b"up")
@@ -339,6 +339,134 @@ class Player(unittest.TestCase):
             self.assertLess(time.monotonic() - start, 20)
         setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\nwith together.started([sys.executable,'-c','raise SystemExit(5)']) as p: p.wait()\nsys.exit(p.returncode+2)"
         self.assertEqual(subprocess.run([sys.executable, "-c", setup]).returncode, 7)
+
+    def test_the_setup_shows_how_many_vector_programs_are_done(self):
+        """A stand-in for the runner compiles two files, makes a library of them and goes on with the next one."""
+        runner = """if True:
+            import pathlib, shutil, sys, time
+            work = pathlib.Path(sys.argv[1]) / "vu/work-1/src"
+            if sys.argv[sys.argv.index("--frames") + 1] == "1":
+                print("[vu-live +0.0s] loaded 5 compiled vector programs from 2 files in vu")
+                print("[ee] stopped after 1 frames, 5 cycles: frame limit reached")
+                raise SystemExit
+            def make(name, programs):
+                (work / f"vu1_{name}.cpp").write_text("void vu1_x(Vu0Regs &r, std::uint8_t *mem) {\\n}\\n" * programs)
+                (work / f"vu1_{name}.o").write_text("")
+                time.sleep(2.2)
+            work.mkdir(parents=True)
+            make("000", 2)
+            make("001", 1)
+            shutil.rmtree(work.parent)
+            print("[vu-live +9.1s] 4 new vector programs compiled in 9.0 s (3 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in", flush=True)
+            work.mkdir(parents=True)
+            make("000", 2)
+            shutil.rmtree(work.parent)  # for a moment nothing says that these two are done
+            pictures = pathlib.Path(sys.argv[sys.argv.index("--frames-dir") + 1])
+            (pictures / "frame_00050.ppm").write_text("")
+            time.sleep(2.2)
+            print("[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in", flush=True)
+            for number in (100, 200, 6100):
+                (pictures / f"frame_{number:06d}.ppm").write_text("")
+                if number != 100:
+                    time.sleep(2.2)
+            print(f"[ee] stopped after {sys.argv[sys.argv.index('--frames') + 1]} frames, 5 cycles: frame limit reached")
+            """
+        images = [(f"0_{n:04X}.bin", b"") for n in range(6)]
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, mock.patch("vectors.images", return_value=images), mock.patch.object(desktop, "QUIET", 0):
+            desktop.warm(Path(temp), [sys.executable, "-c", runner, temp], "clang++", b"")
+        self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.79", "2 of 6"), ("0.81", "3 of 6"), ("0.84", "5 of 6")])
+        self.assertEqual(re.findall(r"progress ([\d.]+) Playing the start of a race unseen, picture (\d+ of \d+)", said.getvalue()), [("0.84", "50 of 6200"), ("0.85", "200 of 6200"), ("0.95", "6100 of 6200")])
+        self.assertIn("5 vector programs ready; 1 places left out", said.getvalue())
+
+    def test_the_setup_says_which_steps_of_the_compiler_are_done(self):
+        lines = ["[1/40] a\n", "[2/40] b\n", "900 units, 0 unsupported-instruction stops\n", "[0/1] Re-running CMake...\n", "[1/1000] c\n", "[10/1000] d\n", "[11/1000] e\n", "[12/1000] f\n"]
+        clock = iter((0, 1, 7, 7, 8, 9, 9, 10, 15, 15))  # start; every step looks once and once more when it is reported
+        with contextlib.redirect_stdout(io.StringIO()) as said, mock.patch.object(desktop.time, "monotonic", lambda: next(clock)):
+            desktop.compiling(lines)
+        self.assertEqual(said.getvalue().splitlines(), ["progress 0.04 Building the translator, 2 of 40", "900 units, 0 unsupported-instruction stops",
+                                                        "progress 0.06 Compiling the game, 10 of 1000", "progress 0.06 Compiling the game, 12 of 1000"])
+
+    def test_an_unseen_run_that_never_ends_is_stopped(self):
+        with tempfile.TemporaryDirectory() as temp, (Path(temp) / "log").open("wb") as log:
+            start = time.monotonic()
+            with self.assertRaises(subprocess.TimeoutExpired):
+                desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, log, lambda: None, timeout=1)
+            self.assertLess(time.monotonic() - start, 20)
+
+    def test_a_part_that_ends_by_the_broken_pipe_leaves_nothing_either(self):
+        part = ("import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True,stdout=subprocess.DEVNULL)\n"
+                "while True: print('line',flush=True);time.sleep(0.01)")  # as Ninja with a compiler of its own process group
+        setup = (f"import subprocess,sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\n"
+                 f"with together.started([sys.executable,'-c',{part!r}],stdout=subprocess.PIPE) as p:\n for line in p.stdout: print('up',flush=True)")
+        with subprocess.Popen([sys.executable, "-c", setup], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+            self.assertEqual(process.stdout.readline().strip(), b"up")
+            process.kill()
+            start = time.monotonic()
+            process.stderr.read()  # ends when the last program that holds the pipe is gone
+            self.assertLess(time.monotonic() - start, 20)
+
+    def test_a_second_start_is_refused_while_the_game_runs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            setup, data = Path(temp) / "setup", Path(temp)
+            code = (f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nwith desktop.locked(pathlib.Path({str(setup)!r}),pathlib.Path({temp!r})):\n"
+                    f" with desktop.playing(pathlib.Path({temp!r}),None): print('up',flush=True);sys.stdin.read()")
+            with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as game:
+                self.assertEqual(game.stdout.readline().strip(), b"up")
+                start = time.monotonic()
+                with self.assertRaises(desktop.Running), desktop.locked(setup, data):
+                    pass
+                with self.assertRaises(desktop.Running), desktop.locked(Path(temp) / "other", data), desktop.playing(data, None):
+                    pass
+                self.assertLess(time.monotonic() - start, 10)
+                game.kill()  # a crash leaves both files behind, but no lock
+                game.wait()
+            self.assertTrue((data / "game.lock").exists())
+            with desktop.locked(setup, data), desktop.playing(data, data / desktop.CARD):
+                pass
+
+    @unittest.skipUnless(os.name == "nt", "Linux and macOS end only the parts of the setup")
+    def test_an_editor_opened_after_a_setup_stays_open(self):
+        for free in (False, True):
+            code = (f"import subprocess,sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\ntogether.run([sys.executable,'-c','pass'])\n"
+                    + "together.let_go()\n" * free + "print(subprocess.Popen([sys.executable,'-c','import time;time.sleep(4);print(1)']).pid,flush=True)")
+            with self.subTest(free=free):  # the editor writes a line when nobody ends it
+                said = subprocess.run([sys.executable, "-c", code], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout.split()
+                self.assertEqual(said[1:], ["1"] if free else [])
+
+    def test_a_second_start_waits_for_a_setup(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+            code = (f"import sys,time;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nwith desktop.locked(pathlib.Path({temp!r}),pathlib.Path({temp!r})):\n"
+                    " print('up',flush=True);time.sleep(4)")
+            with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as other:
+                self.assertEqual(other.stdout.readline().strip(), b"up")
+                with desktop.locked(Path(temp), Path(temp)):
+                    pass
+            self.assertEqual(said.getvalue(), "Another start is still at work; waiting for it to end\n")
+
+    def test_a_game_without_its_start_program_still_counts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            data, card = Path(temp), Path(temp) / desktop.CARD
+            lock = Path(f"{card}.lock")
+            if os.name == "nt":  # as the runtime does
+                import ctypes
+                kernel = ctypes.WinDLL("kernel32")
+                kernel.CreateFileW.restype, kernel.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+                game = kernel.CreateFileW(str(lock), 0xC0000000, 0, None, 4, 0x04000080, None)
+                self.assertNotIn(game, (None, ctypes.c_void_p(-1).value))
+                close = lambda: kernel.CloseHandle(game)
+            else:
+                game = lock.open("w")
+                self.assertTrue(desktop.grab(game))
+                close = game.close
+            try:
+                with self.assertRaises(desktop.Running), desktop.playing(data, card):
+                    pass
+                with desktop.playing(data, None):  # such a start needs no card
+                    pass
+            finally:
+                close()
+            with desktop.playing(data, card):
+                pass
 
     def test_the_package_takes_what_patches_add(self):
         import package

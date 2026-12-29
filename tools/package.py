@@ -205,7 +205,14 @@ def macos(stage, app, output):
     run("codesign", "--verify", "--strict", contents.parent)
     image, bundle, mount = output / f"{NAME}-macOS-arm64.dmg", output / f"{NAME}-macOS-arm64.zip", stage / "mount"
     run("hdiutil", "create", "-quiet", "-ov", "-volname", NAME, "-srcfolder", folder, "-format", "UDZO", image)
-    run("hdiutil", "attach", "-quiet", "-readonly", "-nobrowse", "-mountpoint", mount, image)
+    for attempt in range(3):  # GitHub's machine once refused a finished image and took it on the next run
+        try:
+            run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image)
+            break
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+            time.sleep(5)
     try:
         smoke(mount / f"{NAME}.app/Contents/MacOS" / NAME, stage)
     finally:

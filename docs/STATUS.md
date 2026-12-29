@@ -2,6 +2,34 @@
 
 ## 2026-12-29 · Changes after 1.0.1
 
+**Setup that keeps talking, second start, closed setup** (from my ports of Battle Gear 3, 018888b and 85302f4, and the first WRC, e7a758f; the refusal comes from the TOCA
+Race Driver ports, 8f30352).
+
+- The setup counts the steps of the compiler, the vector programs and the pictures of the race that it plays unseen. After five seconds without news it reports the next
+  step that is done. A first setup with the real disc from an empty folder, with two compile jobs and without a compiler cache, took 1,828 seconds on a busy server. The
+  longest time without news was 31 seconds, while large files were compiled, and the progress never went back.
+- A second start while the game runs waited without a word, on Windows for up to 30 minutes, because the start program holds the lock of the setup during the game. It now
+  ends with "The game is already running" and code 3. Tried with the real game on Linux with `--direct`, `--prepare`, without options and without a memory card: refused
+  after 0.2 to 0.3 seconds, the first game went on to its end, and the next start worked. Not tried on Windows, and I have not seen the message windows.
+- Ended by force while it translated, compiled and prepared the vector programs, the setup left no program running after a second and a half, and the next one finished.
+- On Windows the EXE ties everything it starts to itself. Under Wine, with a small program in place of the setup, that program went on when the former EXE was ended by force
+  and ended together with the new one. `tests/windows_launcher.py` checks the same on GitHub's Windows machine. A game that is ended this way gets no time to finish a save.
+- An editor that the player opened from the F1 menu with `keys.ini` stays open when the game ends by itself (from my ports of R: Racing Evolution, be22391, and Battle Gear 3,
+  2947634). In 1.0.1 it could be closed with the game after a first start, with unsaved text.
+  Under Wine this holds for `tools/together.py`, with the real Python for Windows. For the EXE my trial under Wine could not show it: the editor ended there with and
+  without the change. The same lines passed on Windows 11 in the two other ports, and `tests/windows_launcher.py` checks them on GitHub.
+- While the build tools are downloaded on Windows, the setup still shows no progress.
+
+**A short way for the most frequent vector data commands** (`patches/vif-quick-commands.patch`, back again). It was left out of 1.0.1 because its test did not end on
+GitHub's Mac. The test was only slow there: on macOS the engine's threads sleep for a millisecond whenever they wait for each other. With fewer lists on macOS it passes on
+Linux, Windows and the Mac.
+
+- At a race start the game sends about 46,000 of these commands a picture on Suzuka East, more than a third of them empty. Now a row of empty commands is read in one go, and
+  two other frequent kinds are done in place. Counted on 2026-12-29, the whole game needs about 3 % fewer instructions on Suzuka East and a little over 2 % on the C1.
+- `ps2vifquicktest` compares random command lists on both ways; it fails with each of four faults that I built in. `PS2_VIF_QUICK=0` switches the short way off.
+- Both changes together, with the program and the vector programs of the finished setup: the whole races on the C1 and on Suzuka East give the same 33 pictures, cycle
+  counts and nine minutes of sound as before.
+
 **Less work for the I/O processor on the C1** (`patches/iop-held-blocks.patch`, new). The game's music driver does most of its work with interrupts switched off. When a
 more important thread becomes ready meanwhile, the switch has to wait. The emulation then left its interpreter after every single instruction, about 16,000 times a picture
 on the C1 and hardly ever on Suzuka. Now whole blocks run in this state, up to the next event. An instruction that can look at the time, reach the hardware or call the
