@@ -4,7 +4,7 @@ This update fixes a **Windows start error**: the game may not start from RecompL
 
 - **Windows:** when RecompLauncher starts the finished game, my own start program could pass on an input that no longer exists, and the start failed with "[WinError 50] The request is not supported" or "[WinError 6] The handle is invalid". That is fixed. The mistake was mine, not RecompLauncher's. I'm sorry about that.
 - **Fewer stutters:** the setup now prepares all 162 of the game's vector programs. Before, it prepared 47, and the first race on the C1, the first race on Suzuka East, the first drift battle and the garage in Quest Mode each still had to compile two while you played.
-- **A little less work for the processor:** at the start of a race the game needs about 7 % fewer instructions, which helps slow computers most. Single pixels along edges can look different from 1.0.0.
+- **A little less work for the processor:** at the start of a race the game needs about 4 % fewer instructions, which helps slow computers most. Single pixels along edges can look different from 1.0.0.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, your own keys, settings and quick saves stay.
 
