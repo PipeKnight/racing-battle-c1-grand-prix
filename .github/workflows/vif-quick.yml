@@ -1,0 +1,44 @@
+name: Test of the short way for vector data
+# Only on this branch: does the test end on Windows and on the Mac, and how long does it take? No game data, no packages.
+on:
+  push:
+    branches: [test/vif-quick]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CXX: clang++
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          command -v ninja || brew install ninja
+          brew list sdl2 >/dev/null 2>&1 || brew install sdl2
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix sdl2)" >> "$GITHUB_ENV"
+      - name: Install the player's own build tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -B tests/one_engine_test.py ps2vifquicktest --installer "$env:RUNNER_TEMP\portable.ps1"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tools = "$env:RUNNER_TEMP\rb-tools"
+          $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$env:RUNNER_TEMP\portable.ps1" -Dir $tools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Build the test and run it
+        run: python -B tests/one_engine_test.py ps2vifquicktest --card
