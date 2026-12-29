@@ -122,7 +122,7 @@ new file mode 100644
 index 0000000..764f697
 --- /dev/null
 +++ b/tests/vif_quick.cpp
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,230 @@
 +// No game data: random VIF command lists, whole and cut into pieces, go through the VIF twice, with the short ways for frequent commands
 +// (vif.cpp, run) and without them. After every piece the registers, what waits in the unit and how many programs have run have to be the
 +// same, and at the end of a list the whole state and the vector unit's memory. First on one thread, then with the vector thread on, where
@@ -167,10 +167,10 @@ index 0000000..764f697
 +    return static_cast<long>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 +}
 +
-+// Ends the test when one part takes longer than a minute, and says where it stands. PS2_TEST_LIMIT=<seconds> sets another limit.
++// Ends the test when one part takes longer than three minutes, and says where it stands. PS2_TEST_LIMIT=<seconds> sets another limit.
 +void watch() {
 +    const char *e = std::getenv("PS2_TEST_LIMIT");
-+    const long limit = 1000L * (e ? std::atol(e) : 60);
++    const long limit = 1000L * (e ? std::atol(e) : 180);
 +    int last[4] = {-1, -1, -1, -1};
 +    long since = now_ms();
 +    for (;;) {
@@ -287,6 +287,11 @@ index 0000000..764f697
 +int compare(const char *what, bool threads) {
 +    std::mt19937 rng(20261229);
 +    int failed = 0;
++#ifdef __APPLE__
++    const int lists = threads ? 3000 : 20000;  // GitHub's Mac takes 9 ms a list to wake the vector thread and wait for it
++#else
++    const int lists = 20000;
++#endif
 +    const long start = now_ms();
 +    g_part_start = start, ++g_part;
 +    double ms[2] = {0, 0};
@@ -296,7 +301,7 @@ index 0000000..764f697
 +        ms[quick] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 +        return out;
 +    };
-+    for (int round = 0; round < 20000 && failed < 5; ++round) {
++    for (int round = 0; round < lists && failed < 5; ++round) {
 +        g_round = round;
 +        if (round % 1000 == 0) {
 +            std::printf("  %s: list %d after %ld ms; long way %.0f ms, short way %.0f ms\n", what, round, now_ms() - start, ms[0], ms[1]);
@@ -312,7 +317,7 @@ index 0000000..764f697
 +        while (at < n && slow[at] == fast[at]) ++at;
 +        std::fprintf(stderr, "FAIL (%s), list %d, VIF%d, %zu words in %zu pieces: the ways differ from byte %zu of %zu on\n", what, round, unit, list.words.size(), list.cuts.size(), at, n);
 +    }
-+    std::printf("%s: %s, %ld ms; long way %.0f ms, short way %.0f ms\n", what, failed ? "FAIL" : "20000 lists the same both ways", now_ms() - start, ms[0], ms[1]);
++    std::printf("%s: %s, %d lists, %ld ms; long way %.0f ms, short way %.0f ms\n", what, failed ? "FAIL" : "the same both ways", lists, now_ms() - start, ms[0], ms[1]);
 +    std::fflush(stdout);
 +    return failed;
 +}

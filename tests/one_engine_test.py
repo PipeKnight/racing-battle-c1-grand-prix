@@ -19,7 +19,7 @@ def run(program, work, extra):
     test = subprocess.Popen([program], cwd=work, stdin=subprocess.DEVNULL, env=dict(os.environ, **extra))
     if sys.platform == "darwin":
         try:
-            test.wait(40)
+            test.wait(120)
         except subprocess.TimeoutExpired:  # what every thread is doing, before the test ends itself
             subprocess.run(["sample", str(test.pid), "3", "-mayDie"], check=False)
     code = test.wait(300)
