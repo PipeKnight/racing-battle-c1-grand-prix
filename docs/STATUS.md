@@ -12,6 +12,17 @@ tried the whole way from RecompLauncher into this game on such a computer.
 **Not in this version:** a short way for the most frequent vector data commands (commit 5cc24bb). Its test passes on Linux, but on GitHub's Mac it did not end within
 120 seconds, and I don't know yet whether the test or the short way is the reason. It comes back when that is known.
 
+**The finished files of 1.0.1**, from [run 52476942770](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52476942770), on Linux:
+
+- Compared with the published 1.0.0, only the files that this version changes differ, in the packages for all three systems. The checksums are right.
+- The Windows EXE accepts the real disc under Wine and refuses another game and a file that is no disc image. It was not used to play.
+- A fresh setup and an update over 1.0.0 both finish; the update removes the old compiled game. Memory card, keys and 20 quick saves stay as they were. A quick save of
+  1.0.0 loads in 1.0.1; from there on 50 of 50 pictures are the same as in a run from the start.
+- With the build that the updated installation made, the whole race on Suzuka East and the drift battle give the pictures of the build I had checked before, 13 of
+  13, with the same cycle counts. Nothing was compiled while driving.
+- All settings of the RecompLauncher profile start the game. This was tried without RecompLauncher.
+- Both installations show the game's first pictures in a window on the graphics card. The race itself was not drawn on the card with these files.
+
 
 **All vector programs are ready before the first race** (`tools/vectors.py`, `patches/vu1-prepare-programs.patch`). The setup of 1.0.0 played three unseen
 drives and compiled the 47 vector programs that they started. The first race on the C1, the first race on Suzuka East, the first drift battle and the
