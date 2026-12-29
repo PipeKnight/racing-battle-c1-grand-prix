@@ -1,6 +1,14 @@
 # Status
 
-## 2026-12-28 · Changes after 1.0.0
+## 2026-12-29 · Version 1.0.1
+
+**The game may not start from RecompLauncher on Windows: "[WinError 50] The request is not supported".** RecompLauncher starts the finished game with
+`--direct`. The EXE then closes its own empty console, but the number of that console's input stayed behind and went on to Python. Python copies the input for
+every program whose output it redirects, and Windows refuses a number that no longer belongs to an input. Players reported it for two of my other ports; this one had the
+same start program. Now the EXE hands on an empty input, and every such start in the tools names one as well. Fix and tests come from my port of Kaido Battle 2,
+where the old EXE fails with this error on GitHub's Windows Server 2022 and 2025 and the new one does not. Both tests run with every Windows build of the packages here. Nobody has
+tried the whole way from RecompLauncher into this game on such a computer.
+
 
 **All vector programs are ready before the first race** (`tools/vectors.py`, `patches/vu1-prepare-programs.patch`). The setup of 1.0.0 played three unseen
 drives and compiled the 47 vector programs that they started. The first race on the C1, the first race on Suzuka East, the first drift battle and the
