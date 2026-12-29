@@ -1,8 +1,8 @@
-name: Test of the short way for vector data
-# Only on this branch: does the test end on Windows and on the Mac, and how long does it take? No game data, no packages.
+name: Test of the wake-up on the Mac
+# Only on this branch: how long do the engine's threads wait for each other on a Mac, before and after, and is no wake-up lost? No game data, no packages.
 on:
   push:
-    branches: [test/vif-quick]
+    branches: [test/mac-wake]
 
 permissions:
   contents: read
@@ -12,9 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-26]
+        os: [windows-2022, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       CXX: clang++
       MACOSX_DEPLOYMENT_TARGET: "15.0"
@@ -33,7 +33,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python -B tests/one_engine_test.py ps2vifquicktest --installer "$env:RUNNER_TEMP\portable.ps1"
+          python -B tests/one_engine_test.py ps2queuestresstest --installer "$env:RUNNER_TEMP\portable.ps1"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $tools = "$env:RUNNER_TEMP\rb-tools"
           $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
@@ -41,4 +41,4 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Build the test and run it
-        run: python -B tests/one_engine_test.py ps2vifquicktest --card
+        run: python -B tests/one_engine_test.py ps2queuestresstest ps2vifquicktest ${{ runner.os == 'macOS' && '--before PS2_QUEUE_SLEEP=1' || '' }}
