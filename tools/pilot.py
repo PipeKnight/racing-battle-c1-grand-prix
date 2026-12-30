@@ -8,6 +8,8 @@ drift LINE [ANGLE] [ENTRY]   follow LINE and slide through its bends: handbrake 
                        ANGLE degrees with the wheel; ENTRY is the speed at which a bend is entered, in percent of the race speed
 hold FIRST BUTTONS STICK LENGTH   from FIRST on hold a pad for LENGTH frames, then only the accelerator; saves guest memory
                        before, at the end and 30 frames later, to find out what a button does
+pedals FIRST CROSS SQUARE LENGTH   accelerate until FIRST, then hold both pedals at these pressures (0 to 255) for LENGTH frames and let go;
+                       logs the speed in km/h, to measure from where to where the game answers
 step FIRST STICK...    from FIRST on hold each stick value for 40 frames and log position and heading, to measure steering
 """
 import math
@@ -57,6 +59,22 @@ def hold(hook, folder, first, buttons, stick, length):
             x, _, z = struct.unpack("<3f", hook.read(CAR, 12))
             out.write(f"{frame} {x:.3f} {z:.3f}\n")
             hook.pad(*((buttons, stick) if first <= frame < first + length else (CROSS, 128)))
+
+
+def pedals(hook, folder, first, cross, square, length):
+    last = None
+    with open(folder / "pedals.txt", "w") as out:
+        while (frame := hook.frame()) is not None:
+            x, _, z = struct.unpack("<3f", hook.read(CAR, 12))
+            out.write(f"{frame} {math.dist((x, z), last) * 216 if last else 0:.3f}\n")
+            last = x, z
+            if frame < first:
+                hook.pad(CROSS)
+                continue
+            down = frame < first + length
+            if down and cross:
+                hook.commands.write(b"P" + struct.pack("<BB", 14, cross))
+            hook.pad((CROSS if down and cross else 0) | (SQUARE if down and square else 0), brake=square if down else 0)
 
 
 def step(hook, folder, first, *sticks):
@@ -268,6 +286,6 @@ def drift(hook, folder, path, angle=30, entry=115):
 if __name__ == "__main__":
     folder, mode, *rest = sys.argv[1:]
     try:
-        {"snap": snap, "hold": hold, "step": step, "race": race, "drift": drift}[mode](Hook(Path(folder)), Path(folder), *(int(v) if v.isdigit() else v for v in rest))
+        {"snap": snap, "hold": hold, "pedals": pedals, "step": step, "race": race, "drift": drift}[mode](Hook(Path(folder)), Path(folder), *(int(v) if v.isdigit() else v for v in rest))
     except (BrokenPipeError, ConnectionResetError):
         pass

@@ -1,0 +1,46 @@
+Let the test driver hold every button at a given pressure
+
+PS2_DRIVE knew a pressure for Square only. 'P' <button bit> <pressure> sets one for any button. From the test driver of the Kaido Battle 2
+port (test-driver.patch there, same author, MIT). Only for tests; without PS2_DRIVE nothing changes.
+
+diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
+index bedf181..b4a9e1e 100644
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -166,7 +166,8 @@ void dump_frame() {
+ 
+ // PS2_DRIVE=<commands>,<replies>: a test driver in another process, one exchange per video frame over two named pipes. The
+ // runner sends the frame number (u64). The driver answers with any number of 'R' <u32 address> <u32 bytes>, each returning guest
+-// memory, then 'G' <u16 buttons> <u8 left stick x> <u8 square pressure, 0 for none given>, the pad for this frame. Guest time stands still meanwhile, so equal
++// memory, and 'P' <u8 button bit> <u8 pressure> for a button held part of the way,
++// then 'G' <u16 buttons> <u8 left stick x> <u8 square pressure, 0 for none given>, the pad for this frame. Guest time stands still meanwhile, so equal
+ // answers give equal runs, and the same input can be replayed with --press and --axis alone.
+ void drive_pad() {
+     static std::FILE *in = nullptr, *out = nullptr;
+@@ -181,18 +182,25 @@ void drive_pad() {
+     if (!on || !in) return;
+     const std::uint64_t frame = g_frames;
+     bool good = std::fwrite(&frame, sizeof frame, 1, out) == 1 && std::fflush(out) == 0;
++    int pressures[16] = {};
+     while (good) {
+         const int command = std::fgetc(in);
+         std::uint32_t words[2] = {};
+         if (command == 'R') {
+             good = std::fread(words, sizeof words, 1, in) == 1 && words[0] < kRamSize && words[1] <= kRamSize - words[0] &&
+                    std::fwrite(g_ram + words[0], 1, words[1], out) == words[1] && std::fflush(out) == 0;
++        } else if (command == 'P') {
++            const int button = std::fgetc(in), value = std::fgetc(in);
++            good = button >= 0 && button < 16 && value >= 0;
++            if (good) pressures[button] = value;
+         } else if (command == 'G') {
+             good = std::fread(words, 4, 1, in) == 1;
+             if (!good) break;
+             set_pad_buttons(static_cast<std::uint16_t>(words[0]), 0);
+             set_pad_axis(2, static_cast<std::uint8_t>(words[0] >> 16), 0);
+-            if (const std::uint8_t brake = static_cast<std::uint8_t>(words[0] >> 24)) set_pad_pressure(15, brake, 0);
++            if (const int brake = static_cast<int>(words[0] >> 24)) pressures[15] = brake;
++            for (int button = 0; button < 16; ++button)
++                if (pressures[button]) set_pad_pressure(button, static_cast<std::uint8_t>(pressures[button]), 0);
+             return;
+         } else good = false;
+     }

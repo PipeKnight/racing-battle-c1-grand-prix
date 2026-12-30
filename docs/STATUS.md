@@ -2,6 +2,18 @@
 
 ## 2026-12-30 · Changes after 1.0.2
 
+- **The analog triggers use their whole travel.** The game does nothing below a pressure of about 22 and takes everything from 97 as full,
+  so a trigger was at full throttle after 40 % of its way. Its travel is now spread over 22 to 97, for accelerator and brake alike, also
+  for a wheel's pedals (`patches/pad-pedal-range.patch`, from my Kaido Battle 2 port). Buttons and keys press as hard as before.
+  Measured on Tsukuba's straight, each pressure held for 90 frames at about 88 km/h and then let go, with `tools/pilot.py pedals`:
+
+  | Pressure | 0 | 20 | 22 | 41 | 60 | 78 | 97 | 255 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | accelerator, km/h | 77.9 | 78.2 | 85.0 | 91.3 | 93.0 | 96.0 | 99.5 | 99.5 |
+  | brake, km/h | 77.9 | 77.9 | 73.0 | 63.1 | 53.3 | 44.2 | 35.1 | 35.1 |
+
+  A virtual controller confirms the other half, from the trigger to the pressure: half pressed gives 59, fully pressed 97, let go 0, both
+  triggers at once 97 and 59. Nobody has driven with a real controller's triggers since this change.
 - **On the Mac, the engine's threads wake each other.** Until now a thread without work slept for a millisecond and looked again, because
   the wake-up that Linux and Windows have was missing there (`patches/mac-wake.patch`). In the engine's own test, a part that consists
   almost only of handovers took 107 ms instead of 59,935 on macOS 15 and 165 ms instead of 55,988 on macOS 26, with the same results.

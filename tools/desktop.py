@@ -35,6 +35,8 @@ ROUTES = {"prepare": 6200}
 ENTRIES = ROOT / "tools/entries.txt"  # code addresses the translator cannot find by itself; made by tools/entries.py
 QUIET = 5  # seconds without news before the setup reports the next step that is done
 RUNNER = "build/ps2run" + EXE
+# Pressures from the first that moves or slows the car to the first with full effect, measured with tools/pilot.py pedals: accelerator, brake.
+PEDALS = "22-97,22-97"
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 
 
@@ -434,7 +436,7 @@ def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
-    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST))
+    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_RANGE=PEDALS, PS2_PAD_LIST=str(PAD_LIST))
     if args.size:
         env["PS2_WINDOW_SIZE"] = args.size
     if args.presentation == "sdl":

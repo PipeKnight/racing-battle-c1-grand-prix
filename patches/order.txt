@@ -111,3 +111,5 @@ iop-held-blocks.patch
 vif-quick-commands.patch
 mac-wake.patch
 queue-stress-stopped-thread.patch
+pad-pedal-range.patch
+test-driver-pressure.patch
