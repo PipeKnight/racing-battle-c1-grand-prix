@@ -13,6 +13,10 @@
   then finds no compiler: a rebuild in `New place [2]` stopped there with the real disc. Until now the program passed the folder's short name. On a real Windows that helps, as Rumble Racing measured on
   GitHub, so players were not affected; under Wine CMake gets the long name again. Now CMake runs from a copy in the temporary folder. `tests/windows_brackets.py` sets up in such a folder on GitHub's
   Windows, with the finished EXE, its real installer and after a real clean-up.
+- **A setup that broke off in such a folder goes on** (`forget_old_places()` in `tools/build.py`, from my port of Rumble Racing, 559d0dd; the idea is from my port of WRC 3). Every start runs a copy of
+  CMake of its own there, and the files of a build name the CMake that made them, so the next start stopped. Now it configures again and keeps what was compiled. That also helps where a package manager
+  moves CMake with a new version. The first configuration already knows the game's translated code, so that its objects are not taken for leftovers. Rumble Racing has shown the repair on Linux, under
+  Wine and on GitHub's Windows; here `tests/windows_brackets.py` breaks a build off twice and looks whether the finished objects stay, the game's own among them.
 - **After the setup, what only the setup needed is deleted** (`tools/tidy.py`, from the same port, 3d87b95): the generated source, the objects and the runtime's source; on Windows also CMake, Ninja, the
   downloads and the parts of llvm-mingw for other processors. These go by an exact list with sizes and checksums, and a folder with one foreign file in it stays whole. The compiler stays, because the
   game compiles vector programs that turn up late. The game is ready before this begins, has to start once without the build's files, and otherwise gets them back. If it has to be compiled again,
