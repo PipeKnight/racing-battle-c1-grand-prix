@@ -109,3 +109,5 @@ vu1-processor-cleanup.patch
 vu1-add-immediate-guard.patch
 vif-quick-commands.patch
 mac-wake.patch
+queue-stress-stopped-thread.patch
+queue-probe.patch

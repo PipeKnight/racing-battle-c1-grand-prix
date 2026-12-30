@@ -1,0 +1,137 @@
+Log what each side of a queue did during a long sleep
+
+Only for the search on this branch, and only in a build with PS2_QUEUE_PROBE: a consumer that slept for over 100 ms prints every publish,
+wake-up call and return of its queue since then, with times.
+
+diff --git a/runtime/src/gs/queue.cpp b/runtime/src/gs/queue.cpp
+index a9f4540..770613f 100644
+--- a/runtime/src/gs/queue.cpp
++++ b/runtime/src/gs/queue.cpp
+@@ -5,6 +5,7 @@
+ #include <algorithm>
+ #include <climits>
+ #include <cmath>
++#include <cerrno>
+ #include <cstring>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -143,6 +144,42 @@ bool wait_stats() {
+     return on;
+ }
+ 
++#ifdef PS2_QUEUE_PROBE
++// Only for the search for long sleeps: what each side of a ring did and when. A consumer that slept for over 100 ms prints all of it.
++namespace {
++enum Did : int { kSleeps, kReturns, kPublishes, kDefers, kWakes, kWoke, kOther, kFull, kSpace };
++const char *const kDid[] = {"consumer sleeps: count seen, head", "consumer returns: errno, count now", "producer publishes: head, flag read", "producer leaves the consumer asleep for now: head, owed from",
++                            "wake call: count, by the producer", "wake call done: result", "third thread's wake(): count, flag read", "producer waits for space: until, tail", "producer has space: tail"};
++struct Event { std::atomic<std::uint64_t> ns{0}, a{0}, b{0}; std::atomic<int> did{0}; std::atomic<const void *> ring{nullptr}; };
++constexpr std::uint64_t kEvents = 1u << 17;
++Event g_events[kEvents];
++std::atomic<std::uint64_t> g_event{0};
++std::uint64_t did(const void *ring, Did what, std::uint64_t a, std::uint64_t b) {
++    const std::uint64_t n = g_event.fetch_add(1);
++    Event &e = g_events[n % kEvents];
++    e.ns.store(now_ns(), std::memory_order_relaxed), e.a.store(a, std::memory_order_relaxed), e.b.store(b, std::memory_order_relaxed), e.did.store(what, std::memory_order_relaxed);
++    e.ring.store(ring, std::memory_order_release);
++    return n;
++}
++void tell(const void *ring, std::uint64_t first, std::uint64_t t0) {
++    const std::uint64_t t1 = now_ns(), last = g_event.load();
++    if (t1 - t0 < 100000000) return;
++    std::printf("[probe] slept %.1f ms, %llu events since:\n", (t1 - t0) / 1e6, static_cast<unsigned long long>(last - first));
++    int shown = 0;
++    for (std::uint64_t n = first; n < last && last - first < kEvents; ++n) {
++        const Event &e = g_events[n % kEvents];
++        if (e.ring.load(std::memory_order_acquire) != ring || (++shown > 14 && last - n > 6)) continue;
++        std::printf("[probe]   %+9.3f ms  %s: %llu, %llu\n", (static_cast<double>(e.ns.load()) - static_cast<double>(t0)) / 1e6, kDid[e.did.load()], static_cast<unsigned long long>(e.a.load()),
++                    static_cast<unsigned long long>(e.b.load()));
++    }
++    std::fflush(stdout);
++}
++}
++#define PROBE(what, a, b) did(this, what, a, b)
++#else
++#define PROBE(what, a, b) 0
++#endif
++
+ void wait(std::atomic<std::uint32_t> &value, std::uint32_t seen, Wait why) {
+     const std::uint64_t t0 = wait_stats() ? now_ns() : 0;
+ #ifdef __EMSCRIPTEN__
+@@ -347,7 +384,9 @@ void Ring::publish(bool force) {
+     const std::uint64_t before = published_;
+     published_ = write_;
+     head_.store(write_, std::memory_order_seq_cst);
+-    if (consumer_waiting_.load(std::memory_order_seq_cst)) [[unlikely]] {
++    const bool asleep = consumer_waiting_.load(std::memory_order_seq_cst);
++    PROBE(kPublishes, write_, asleep);
++    if (asleep) [[unlikely]] {
+         // Held: the producer is the slower side right now (the consumer ran dry). Waking it for every batch costs the producer a system
+         // call each time (over 100 a frame in the God of War II film); let it sleep until a bigger piece is ready.
+         if (holding_ && !force && wake_bytes_) {
+@@ -355,13 +394,18 @@ void Ring::publish(bool force) {
+                 wake_owed_ = true;
+                 owed_from_ = before;
+             }
+-            if (write_ - owed_from_ < wake_bytes_) return;
++            if (write_ - owed_from_ < wake_bytes_) {
++                PROBE(kDefers, write_, owed_from_);
++                return;
++            }
+         }
+         wake_owed_ = false;
+         if (consumer_waiting_.exchange(0)) {
+             posted_.fetch_add(1);
+             if (qs_on()) g_qs[this == &g_render ? 0 : 1].notifies.fetch_add(1, std::memory_order_relaxed);
++            PROBE(kWakes, posted_.load(), 1);
+             notify(posted_);
++            PROBE(kWoke, 0, 0);
+         }
+     } else {
+         wake_owed_ = false;
+@@ -380,6 +424,7 @@ void Ring::wait_for_space(std::uint64_t until_tail) {
+         producer_waiting_.store(1, std::memory_order_seq_cst);
+         tail_seen_ = space_end(std::memory_order_seq_cst);
+         if (tail_seen_ >= until_tail) break;
++        PROBE(kFull, until_tail, tail_seen_);
+ #if defined(__EMSCRIPTEN__)
+         emscripten_futex_wait(&freed_, seen, 1.0);
+ #elif defined(__linux__) || defined(_WIN32)
+@@ -394,6 +439,7 @@ void Ring::wait_for_space(std::uint64_t until_tail) {
+ #endif
+     }
+     producer_waiting_.store(0, std::memory_order_relaxed);
++    PROBE(kSpace, tail_seen_, 0);
+     if (w0) note_wait(Wait::RingFull, now_ns() - w0);
+     if (qs_on()) { QStats &q = g_qs[this == &g_render ? 0 : 1]; q.full_waits.fetch_add(1); q.full_us.fetch_add(now_us() - t0); }
+ }
+@@ -469,6 +515,7 @@ void Ring::pop(const Header &header) {
+ void Ring::wake() {
+     const bool asleep = consumer_waiting_.exchange(0);
+     posted_.fetch_add(1);
++    PROBE(kOther, posted_.load(), asleep);
+     if (asleep) notify(posted_);
+ }
+ 
+@@ -508,6 +555,10 @@ void Ring::wait_for_work(int timeout_ms) {
+         consumer_waiting_.store(0, std::memory_order_relaxed);
+         return;
+     }
++#ifdef PS2_QUEUE_PROBE
++    const std::uint64_t probe_t0 = now_ns(), probe_first = PROBE(kSleeps, seen, head_seen_);
++    errno = 0;
++#endif
+ #ifdef __EMSCRIPTEN__
+     if (emscripten_is_main_browser_thread()) ps2_wait_async(&posted_, seen, timeout_ms);
+     else emscripten_futex_wait(&posted_, seen, timeout_ms);
+@@ -534,6 +585,10 @@ void Ring::wait_for_work(int timeout_ms) {
+     else
+ #endif
+         std::this_thread::sleep_for(std::chrono::milliseconds(std::min(timeout_ms, 1)));
++#endif
++#ifdef PS2_QUEUE_PROBE
++    PROBE(kReturns, static_cast<std::uint64_t>(errno), posted_.load());
++    tell(this, probe_first, probe_t0);
+ #endif
+     consumer_waiting_.store(0, std::memory_order_relaxed);   // awake (woken, timed out or never asleep): no wake needed until the next sleep
+ }
