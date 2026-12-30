@@ -6,6 +6,8 @@
   bfea995). Before, everything went to `%LOCALAPPDATA%` on drive C without a question. An installation of 1.0.0 to 1.0.2 is found there and goes on unchanged. With `--data-dir`, as RecompLauncher
   starts the game, nothing changes. A finished build no longer depends on the folder of its compiler, so it stays valid after a move. `tests/windows_folder.py` tries all of it with a stand-in for the
   tools: the first start, later ones, moves on the same drive and to another, and moves that are cut off.
+- **Vulkan before the old shader compiler of Windows** (`patches/old-compiler-last.patch`, from my port of Rumble Racing, 6eae5f8). When Direct3D 12 does not start with the newer compiler DXC, or
+  DXC is missing, the game took the old one, FXC. That needs many times as long, and its work is not kept for the next start. Now Vulkan comes first in these two cases. With DXC nothing changes.
 - **After the setup, what only the setup needed is deleted** (`tools/tidy.py`, from the same port, 3d87b95): the generated source, the objects and the runtime's source; on Windows also CMake, Ninja, the
   downloads and the parts of llvm-mingw for other processors. These go by an exact list with sizes and checksums, and a folder with one foreign file in it stays whole. The compiler stays, because the
   game compiles vector programs that turn up late. The game is ready before this begins, has to start once without the build's files, and otherwise gets them back. If it has to be compiled again,

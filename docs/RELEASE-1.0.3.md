@@ -7,6 +7,7 @@
 - **The game takes less space.** After the setup, whatever only the setup needed is deleted, also with RecompLauncher. On Windows about @LEFT@ GB remain. On Linux and macOS the compiled game shrinks; the build tools stay.
 - **What that costs on Windows:** if the game has to be compiled again, after an update or because its files were damaged, the program says so first and downloads about 115 MB of build tools again. That needs the internet.
 - **Analog triggers use their whole travel.** Before, accelerator and brake were full after about 40 % of the way. This holds for the racing triggers and for the pedals of a wheel; buttons and keys are as before.
+- **Windows without the newer shader compiler:** if Direct3D 12 can't use Microsoft's DXC, the game now takes Vulkan before the old compiler, which can need minutes at every start. Most players won't notice.
 - **Mac: the threads of the engine no longer wait for each other in small sleeps.** In a test made only of such waiting this takes a hundredth of the time or less. How much the game gains, I have not measured.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, your own keys, settings and quick saves stay.
