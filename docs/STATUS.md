@@ -6,6 +6,10 @@
   bfea995). Before, everything went to `%LOCALAPPDATA%` on drive C without a question. An installation of 1.0.0 to 1.0.2 is found there and goes on unchanged. With `--data-dir`, as RecompLauncher
   starts the game, nothing changes. A finished build no longer depends on the folder of its compiler, so it stays valid after a move. `tests/windows_folder.py` tries all of it with a stand-in for the
   tools: the first start, later ones, moves on the same drive and to another, and moves that are cut off.
+- **After the setup, what only the setup needed is deleted** (`tools/tidy.py`, from the same port, 3d87b95): the generated source, the objects and the runtime's source; on Windows also CMake, Ninja, the
+  downloads and the parts of llvm-mingw for other processors. These go by an exact list with sizes and checksums, and a folder with one foreign file in it stays whole. The compiler stays, because the
+  game compiles vector programs that turn up late. The game is ready before this begins, has to start once without the build's files, and otherwise gets them back. If it has to be compiled again,
+  after an update for example, the Windows program says so and downloads about 115 MB again.
 - **The analog triggers use their whole travel.** The game does nothing below a pressure of about 22 and takes everything from 97 as full,
   so a trigger was at full throttle after 40 % of its way. Its travel is now spread over 22 to 97, for accelerator and brake alike, also
   for a wheel's pedals (`patches/pad-pedal-range.patch`, from my Kaido Battle 2 port). Buttons and keys press as hard as before.

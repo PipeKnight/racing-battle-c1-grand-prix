@@ -22,6 +22,7 @@ import backend
 from build import EXE, ROOT
 import disc as discs
 import linux_tools
+import tidy
 import together
 import vectors
 
@@ -40,7 +41,14 @@ PEDALS = "22-97,22-97"
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 
 
+NEED_TOOLS = 8  # exit code for the Windows program: bring back the tools that tidy.py took away, then start me again
+
+
 class WrongDisc(ValueError):
+    pass
+
+
+class ToolsGone(Exception):
     pass
 
 
@@ -144,6 +152,10 @@ class Log:
 
     def __exit__(self, kind, error, trace):
         sys.stdout = self.screen
+        if isinstance(error, ToolsGone):
+            self.file.close()
+            self.path.unlink()  # nothing failed; the setup begins once more
+            return
         if error:
             self.file.write(f"Error: {error}\n")
         self.file.close()
@@ -343,6 +355,24 @@ def warm_card(slot, command, compiler, api="auto"):
     print("Graphics card ready" if ready else f"The graphics card was not prepared, so the first start can take longer; see {log}", flush=True)
 
 
+def clean(args, slot, command, compiler):
+    """Once for every finished setup. The game is ready already and stays so, whatever happens here."""
+    note = slot / "tidied.txt"
+    if note.exists():
+        return
+    print("Deleting what only the setup needed", flush=True)
+    gone = tidy.build_files(slot, backend.revision(), lambda: starts(slot, command, compiler))
+    if not gone:
+        print("The files of the build stay, because the game did not start without them", flush=True)
+    portable = args.data_dir / "cache/portable"
+    if os.name == "nt" and Path(compiler).resolve().is_relative_to(portable):  # the tools of the start program, not a compiler of the system
+        tidy.tools(portable, args.setup_dir / "downloads")
+    try:
+        note.write_text("done\n" if gone else "the files of the build are needed\n")
+    except OSError:
+        pass  # a full disk; the next start tries again
+
+
 def runner_command(slot, info, image):
     return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
 
@@ -400,9 +430,13 @@ def setup(args):
         image = base / f"{serial}-{hashlib.sha256(source.volume + elf).hexdigest()[:12]}.iso"
     if slot and installed(slot) and (image == args.disc or image.is_file()):
         print("Using the verified build", flush=True)
+        if not args.direct:
+            clean(args, slot, runner_command(slot, info, image), compiler)
         return slot, info, image, compiler
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
+    if os.environ.get("RACING_BATTLE_TOOLS") == "tidied":
+        raise ToolsGone
     if sys.platform == "linux":
         linux_tools.provide(base, lambda part, text: progress(0.01 + 0.02 * part, text))
         slot, compiler = slot_for(base, elf)
@@ -411,6 +445,9 @@ def setup(args):
     progress(0.03, f"Reading {TITLE} {serial}")
     discs.prepare(source, slot / "game", args.disc, image)
     (slot / "ready.json").unlink(missing_ok=True)
+    (slot / "tidied.txt").unlink(missing_ok=True)
+    for rest in ("spare", "spent"):
+        shutil.rmtree(slot / rest, ignore_errors=True)
     progress(0.04, "Translating the game")
     with together.started([sys.executable, "-I", "-X", "utf8", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
                            "--entries", ENTRIES, "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -431,6 +468,7 @@ def setup(args):
     for old in base.glob("*/ready.json"):  # an update leaves the former build unused
         if old.parent != slot and re.fullmatch("[0-9a-f]{20}", old.parent.name):
             shutil.rmtree(old.parent, ignore_errors=True)
+    clean(args, slot, runner_command(slot, info, image), compiler)
     return slot, info, image, compiler
 
 
@@ -519,6 +557,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ToolsGone:
+        sys.exit(NEED_TOOLS)
     except WrongDisc as error:
         if "--prepare" in sys.argv:
             print(f"wrong-input game {error}", flush=True)

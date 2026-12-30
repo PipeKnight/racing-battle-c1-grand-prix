@@ -36,15 +36,15 @@ gh attestation verify RacingBattle-Windows-x64.exe --repo PipeKnight/racing-batt
 ## Playing
 
 Start it and choose your disc image. The first start builds the game, which can take tens of minutes and about 390 MB, on
-Windows about 1 GB more for the build tools. A Linux system without Clang, CMake, Ninja and the SDL2 development files, such
+Windows 2.5 GB for a while. A Linux system without Clang, CMake, Ninja and the SDL2 development files, such
 as SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 GB there, need 4 GB free while they are
 unpacked and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
 `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place. At its end it prepares the graphics card, so that the window is not black for
 long at the first start. Later starts go straight to the game. If something fails, the
 newest file in the folder `logs` says why. Keep the image where it is.
 
-**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it
-removes the game. The program says at the start where it is.
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the compiler and the compiled game. On Windows it
+takes about 0.5 GB after the setup, because what only the setup needed is deleted. Deleting the folder removes the game. The program says at the start where it is.
 
 - **Windows, from 1.0.3 on:** the first start asks for the folder, shows the free space of the drive and suggests `RacingBattleRecomp` beside
   the program. If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\RacingBattleRecomp`. To move it, hold Shift
