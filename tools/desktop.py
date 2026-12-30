@@ -428,11 +428,15 @@ def setup(args):
     image = args.disc
     if source.stride != 2048:  # raw CD sectors: kept once as a plain image, whatever the build
         image = base / f"{serial}-{hashlib.sha256(source.volume + elf).hexdigest()[:12]}.iso"
-    if slot and installed(slot) and (image == args.disc or image.is_file()):
-        print("Using the verified build", flush=True)
-        if not args.direct:
-            clean(args, slot, runner_command(slot, info, image), compiler)
-        return slot, info, image, compiler
+    if slot and installed(slot):
+        if not image.is_file() and not args.direct:  # the plain copy of a raw image was deleted; nothing has to be compiled for that
+            progress(0.03, "Converting the disc image")
+            discs.prepare(source, slot / "game", args.disc, image)
+        if image.is_file():
+            print("Using the verified build", flush=True)
+            if not args.direct:
+                clean(args, slot, runner_command(slot, info, image), compiler)
+            return slot, info, image, compiler
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
     if os.environ.get("RACING_BATTLE_TOOLS") == "tidied":

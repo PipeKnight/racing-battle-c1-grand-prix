@@ -15,7 +15,9 @@
 - **After the setup, what only the setup needed is deleted** (`tools/tidy.py`, from the same port, 3d87b95): the generated source, the objects and the runtime's source; on Windows also CMake, Ninja, the
   downloads and the parts of llvm-mingw for other processors. These go by an exact list with sizes and checksums, and a folder with one foreign file in it stays whole. The compiler stays, because the
   game compiles vector programs that turn up late. The game is ready before this begins, has to start once without the build's files, and otherwise gets them back. If it has to be compiled again,
-  after an update for example, the Windows program says so and downloads about 115 MB again.
+  after an update for example, the Windows program says so and downloads about 115 MB again. Without a connection that
+  fails, but the note about the missing tools stays, so an older version that is still finished goes on. A deleted plain copy of a raw disc image is made again without a new build. Both from my port of
+  Rumble Racing (4bf516a).
 - **The analog triggers use their whole travel.** The game does nothing below a pressure of about 22 and takes everything from 97 as full,
   so a trigger was at full throttle after 40 % of its way. Its travel is now spread over 22 to 97, for accelerator and brake alike, also
   for a wheel's pedals (`patches/pad-pedal-range.patch`, from my Kaido Battle 2 port). Buttons and keys press as hard as before.
