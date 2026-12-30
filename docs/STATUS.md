@@ -23,7 +23,8 @@
   100 ms. Every one ended when that thread went on, and the sleeper was back within 2.6 ms. The test now goes by how a
   sleep ends: a woken thread that runs late returns before its limit, one that nobody woke sleeps until the limit
   (`patches/queue-stress-stopped-thread.patch`). On Linux, with a stand-in for Apple's calls, it caught three kinds of lost wake-ups put in
-  on purpose and ignored stopped threads on both sides. In this form it has not run on a Mac yet.
+  on purpose and ignored stopped threads on both sides. On GitHub's macOS 15, macOS 26 and Windows it then passed every time, alone and as
+  three copies at once. On macOS 26 a woken thread ran late three times, by up to 170 ms, which the former test would have called a loss.
 - The Windows program of 1.0.2 passed its test on GitHub's Windows machine: an editor opened for `keys.ini` stays open when the game ends,
   and everything else ends with the EXE. My trial under Wine could not show the editor's part.
 
