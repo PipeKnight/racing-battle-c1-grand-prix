@@ -44,20 +44,23 @@ jobs:
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Build the tests
         run: python -B tests/one_engine_test.py ps2queuestresstest ps2vifquicktest --build-only
-      - name: Look for lost wake-ups, several times, the new way and the former one
-        if: runner.os == 'macOS'
+      - name: The stress test, alone
+        shell: bash
         run: |
-          failed=0; B=local/one-test/build; sysctl -n hw.ncpu machdep.cpu.brand_string
-          for n in 1 2 3; do
-            echo "== round $n, new way"; PS2_STRESS_MOST=1000 PS2_STRESS_ROUNDS=3 $B/ps2queuestresstest || failed=1
-            echo "== round $n, former way"; PS2_QUEUE_SLEEP=1 PS2_STRESS_MOST=1000 PS2_STRESS_ROUNDS=1 $B/ps2queuestresstest || failed=1
-          done
+          failed=0; B=local/one-test/build
+          for n in 1 2; do echo "== $n"; time $B/ps2queuestresstest || failed=1; done
+          [ "$RUNNER_OS" != macOS ] || { echo "== former way"; time PS2_QUEUE_SLEEP=1 $B/ps2queuestresstest || failed=1; }
           exit $failed
-      - name: The whole stress test
+      - name: The stress test, three copies at once
         if: always()
         shell: bash
         run: |
-          failed=0; for n in 1 2; do echo "== whole test $n"; PS2_STRESS_MOST=1000 local/one-test/build/ps2queuestresstest || failed=1; done; exit $failed
+          failed=0; B=local/one-test/build
+          for way in "" $([ "$RUNNER_OS" = macOS ] && echo PS2_QUEUE_SLEEP=1); do
+            pids=""; for n in 1 2 3; do env $way $B/ps2queuestresstest > copy$n.txt 2>&1 & pids="$pids $!"; done
+            for p in $pids; do wait $p || failed=1; done; for n in 1 2 3; do echo "== copy $n $way"; cat copy$n.txt; done
+          done
+          exit $failed
       - name: How long waiting takes
         if: always()
         shell: bash

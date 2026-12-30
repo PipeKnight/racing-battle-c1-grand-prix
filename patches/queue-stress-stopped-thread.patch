@@ -1,57 +1,116 @@
 Let the queue's stress test count only real lost wake-ups
 
-It took every sleep of the consumer over 100 ms for a lost wake-up unless its ticker thread had been stopped too. A virtual machine can
-stop one thread alone. With a producer stopped on purpose for 130 ms (PS2_STRESS_STALL) nothing was lost, and the test failed all the
-same. Now a sleep counts only if its message had been waiting, and the test says how often and how long the producer stood still. A wake-up
-left out on purpose still fails. PS2_STRESS_ROUNDS=<n> runs the two cases with the default wake amount n times, PS2_STRESS_MOST=<n> sets
-the number of losses that ends the test.
+It took every sleep of the consumer over 100 ms for a lost wake-up. A virtual machine, or one with other work, can stop any thread for that
+long, and then the test failed although nothing was lost. Now it goes by how a sleep ends: a thread that was woken but runs late returns
+before its limit (5 seconds), one that nobody woke sleeps until the limit. Nothing else may end such a sleep first, so the third thread's
+wake() keeps off while the ring holds work. Only a sleep that ran to its limit with work waiting counts; long sleeps of other kinds are
+reported. Where the rings send no wake-up (macOS before 14.4, PS2_QUEUE_SLEEP=1) only the messages and their order are checked, with an
+eighth of the messages, and the test says so.
+Tried on Linux with a stand-in for Apple's calls. Caught: a wake call left out now and then, a flush that forgets the wake it owes, a count
+that is not raised before the wake. Not counted: a producer stopped for 130 ms (PS2_STRESS_STALL=130), a woken consumer stopped for 150 ms.
+PS2_STRESS_ROUNDS=<n> runs the two cases with the default wake amount n times, PS2_STRESS_MOST=<n> sets the number of losses that ends it.
 
 diff --git a/tests/gs_queue_stress.cpp b/tests/gs_queue_stress.cpp
-index 69ab7cd..05b0b3b 100644
+index 69ab7cd..b3323e1 100644
 --- a/tests/gs_queue_stress.cpp
 +++ b/tests/gs_queue_stress.cpp
-@@ -18,6 +18,7 @@
- // a limit that runs out while it was is not counted (the run says how many were let off), and on an idle machine nothing changes.
+@@ -3,21 +3,22 @@
+ // A producer posts numbered messages of random sizes into a small ring (so it wraps and fills all the time), sometimes in held
+ // batches, sometimes pausing so the consumer goes to sleep; a consumer checks every message (number, type, size, every payload
+ // byte), sometimes slowly so the producer waits for space. A third thread calls wake() now and then. Fails on any wrong message and
+-// on a lost wake-up: the producer never pauses for long (2 ms; about 16 ms on Windows, whose sleeps end on the 15.6 ms timer tick), so
+-// a consumer sleep (2 s limit) of over 100 ms means the producer published without waking it (the third thread's wake() every 250 ms
+-// only shortens such a sleep). Some runs hold long batches with a small wake amount (Ring::set_wake_bytes), so a sleeping consumer is
+-// often left asleep by a held publish and must be woken by the flush or the wait for space that follows; now and
+-// then the producer flushes and pauses, and the ring must be empty within 100 ms (a flush that forgot the wake it owed would leave the
+-// consumer asleep). lend_case below checks passing data on as
++// on a lost wake-up: a consumer sleep that ran to its limit (kLimit) although work was there. Some runs hold long batches with a small wake
++// amount (Ring::set_wake_bytes), so a sleeping consumer is often left asleep by a held publish and must be woken by the flush or the wait
++// for space that follows; now and then the producer flushes and waits until the ring is empty (a flush that forgot the wake it owed would
++// leave the consumer asleep until its limit). lend_case below checks passing data on as
+ // pointers between two rings.
+ //
+-// Every time limit here assumes the test's threads get a processor when they are woken. When they do not (the test runs at a lower
+-// priority while builds or a game keep the processor busy), a woken thread can wait seconds before it runs, which looks like a lost
+-// wake-up although the ring did its part: on Windows at BelowNormal under load, even the ring from before the deferred wake and the
+-// lending failed every run so. So a ticker thread, at the test's own priority, notes when it was kept waiting;
+-// a limit that runs out while it was is not counted (the run says how many were let off), and on an idle machine nothing changes.
++// A machine with other work, or a virtual one, can stop any of the test's threads for a while. A woken thread then runs late, which is no
++// fault of the ring and is told apart by how the sleep ended (see kLimit). For lend_case a ticker thread, at the test's own priority, notes
++// when it was kept waiting; a limit that runs out while it was is not counted (the run says how many were let off).
++//
++// On macOS before 14.4, or with PS2_QUEUE_SLEEP=1, the rings send no wake-up: the threads sleep a millisecond and look again. There the test
++// checks only the messages and their order, with fewer of them, because every handover takes so long.
++
  #include "gs/queue.hpp"
  
 +#include <algorithm>
  #include <atomic>
  #include <chrono>
  #include <cstdio>
-@@ -72,6 +73,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+@@ -63,6 +64,20 @@ private:
+     std::atomic<std::int64_t> last_{0}, stall_end_{-1};
+ };
+ Ticker g_ticker;
++// How long a consumer sleeps at most. Whether a wake-up was lost shows in how a sleep ends, not in its length alone: a thread that was woken
++// but got no processor time returns late, yet before this limit; one that nobody woke sleeps until the limit. Nothing else may end such a
++// sleep first, so the third thread's wake() keeps off while the ring holds work.
++constexpr int kLimit = 5000;
++const bool g_wakes = [] {
++#ifdef __APPLE__
++    if (std::getenv("PS2_QUEUE_SLEEP")) return false;
++    if (__builtin_available(macOS 14.4, *)) return true;
++    return false;
++#else
++    return true;
++#endif
++}();
++bool ran_out(std::int64_t slept) { return g_wakes && slept >= kLimit - 20; }
+ std::atomic<std::uint64_t> g_let_off{0};   // limits that ran out while the ticker was kept waiting: not counted
+ 
+ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::uint64_t wake_bytes = Ring::kWakeBytes, std::uint32_t flush_every = 16) {
+@@ -72,6 +87,12 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
      std::atomic<bool> done{false};
      std::atomic<std::uint32_t> errors{0};
      std::atomic<std::uint64_t> lost{0}, sleeps{0};
-+    // A system can stop one thread and let the ticker run, as a virtual machine does. So the producer notes when it wrote each message and
-+    // when it went on after more than kStallMs without a step, and the consumer whether it is waiting at all. A long sleep counts only if
-+    // its message had been there for over 100 ms and the producer had not just gone on. When a wake-up is lost and the ring fills up, the
-+    // producer stands still, too, but it goes on only after the consumer has returned.
++    // A system can stop one thread and let the others run, as a virtual machine or a busy one does. That is no fault of the ring. So only a
++    // sleep that ran to its limit counts, and only if its message had been there for long and the producer had not just gone on after a
++    // stop of its own. The other long sleeps are reported, not counted.
 +    std::vector<std::atomic<std::int64_t>> written(65536);
 +    std::atomic<std::int64_t> went_on{-1};
-+    std::atomic<bool> waiting{false};
-+    std::uint64_t stops = 0, stop_ms = 0, late = 0;
++    std::uint64_t stops = 0, stop_ms = 0, late = 0, slow = 0, slow_ms = 0;
  
      std::thread consumer([&] {
          std::mt19937 rng(seed * 7 + 1);
-@@ -81,11 +90,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+@@ -81,12 +102,13 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
              const std::uint8_t *payload = nullptr;
              if (!ring.peek(h, payload)) {
                  const std::int64_t t0 = now_ms();
-+                waiting.store(true);
-                 ring.wait_for_work(2000);
-+                waiting.store(false);
+-                ring.wait_for_work(2000);
++                ring.wait_for_work(kLimit);
                  sleeps.fetch_add(1);
 -                if (now_ms() - t0 > 100) {
 -                    if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
 -                    else if (lost.fetch_add(1) == 3) {
+-                        std::printf("FAIL: the consumer slept over 100 ms with work posted 4 times (lost wake-ups), at message %u\n", expect);
 +                if (const std::int64_t t1 = now_ms(); t1 - t0 > 100) {
 +                    if (!ring.peek(h, payload) || t1 - written[expect % written.size()].load() <= 100 || went_on.load() >= t0) ++late;   // the producer was late
-+                    else if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
++                    else if (!ran_out(t1 - t0)) ++slow, slow_ms = std::max(slow_ms, static_cast<std::uint64_t>(t1 - t0));   // woken, but it ran late
 +                    else if (static const long most = std::getenv("PS2_STRESS_MOST") ? std::atol(std::getenv("PS2_STRESS_MOST")) : 4; lost.fetch_add(1) + 1 == static_cast<std::uint64_t>(most)) {
-                         std::printf("FAIL: the consumer slept over 100 ms with work posted 4 times (lost wake-ups), at message %u\n", expect);
++                        std::printf("FAIL: the consumer slept to its limit with work posted %ld times (lost wake-ups), at message %u\n", most, expect);
                          std::fflush(stdout);
                          std::_Exit(1);
-@@ -116,7 +128,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+                     }
+@@ -107,7 +129,7 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+     std::thread waker([&] {
+         while (!done.load()) {
+             std::this_thread::sleep_for(std::chrono::milliseconds(250));
+-            ring.wake();
++            if (ring.empty()) ring.wake();
+         }
+     });
+ 
+@@ -116,7 +138,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
      // and arrive in order like any other.
      std::vector<std::uint8_t> data(capacity * 2);
      std::uint32_t spilled = 0;
@@ -66,7 +125,7 @@ index 69ab7cd..05b0b3b 100644
          if (rng() % 64 == 0) ring.hold();
          const std::uint32_t r = rng() % 100;
          const bool huge = r == 99 && rng() % 8 == 0;
-@@ -124,8 +143,11 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+@@ -124,45 +153,49 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
                                                                                        : rng() % static_cast<std::uint32_t>(capacity / 4);
          spilled += 16 + ((bytes + 15) & ~15u) > capacity / 4;
          for (std::uint32_t i = 0; i < bytes; ++i) data[i] = pattern(n, i);
@@ -78,27 +137,133 @@ index 69ab7cd..05b0b3b 100644
          if (rng() % 1024 == 0) {
              ring.flush();
              std::this_thread::sleep_for(std::chrono::microseconds(rng() % 200));   // let the consumer go to sleep
-@@ -136,7 +158,7 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
-             std::this_thread::sleep_for(std::chrono::milliseconds(30));
-             while (!ring.empty() && now_ms() - t0 < 100) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-             if (!ring.empty()) {
--                if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
-+                if (g_ticker.stalled_since(t0) || !waiting.load()) g_let_off.fetch_add(1);   // not waiting: awake, but kept off the processor
-                 else if (lost.fetch_add(1) < 3) std::printf("a flush left the consumer asleep with work published, at message %u\n", n);
-             }
          }
-@@ -146,6 +168,8 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+         if (rng() % 32768 == 0) {   // the producer runs out of work: after its flush the consumer must finish everything without more posts
+             ring.flush();
+-            const std::int64_t t0 = now_ms();
+             std::this_thread::sleep_for(std::chrono::milliseconds(30));
+-            while (!ring.empty() && now_ms() - t0 < 100) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+-            if (!ring.empty()) {
+-                if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
+-                else if (lost.fetch_add(1) < 3) std::printf("a flush left the consumer asleep with work published, at message %u\n", n);
+-            }
++            while (!ring.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(1));   // nothing rescues a consumer left asleep: its limit runs out
+         }
+     }
+     ring.flush();
+     consumer.join();
      waker.join();
-     std::printf("ring %zu KiB, wake after %llu KiB, %u messages (%u through the heap): %u wrong, %llu consumer sleeps, %llu lost wake-ups\n", capacity >> 10, static_cast<unsigned long long>(wake_bytes >> 10), messages, spilled, errors.load(),
+-    std::printf("ring %zu KiB, wake after %llu KiB, %u messages (%u through the heap): %u wrong, %llu consumer sleeps, %llu lost wake-ups\n", capacity >> 10, static_cast<unsigned long long>(wake_bytes >> 10), messages, spilled, errors.load(),
++    std::printf(g_wakes ? "ring %zu KiB, wake after %llu KiB, %u messages (%u through the heap): %u wrong, %llu consumer sleeps, %llu lost wake-ups\n"
++                        : "ring %zu KiB, wake after %llu KiB, %u messages (%u through the heap): %u wrong, %llu consumer sleeps\n", capacity >> 10, static_cast<unsigned long long>(wake_bytes >> 10), messages, spilled, errors.load(),
                  static_cast<unsigned long long>(sleeps.load()), static_cast<unsigned long long>(lost.load()));
++    if (slow) std::printf("  %llu times the consumer was woken but ran late, %llu ms after it went to sleep at most (not counted)\n", static_cast<unsigned long long>(slow), static_cast<unsigned long long>(slow_ms));
 +    if (stops || late)
 +        std::printf("  the producer stood still %llu times, %llu ms at most; %llu long sleeps ended with its next step (not counted)\n", static_cast<unsigned long long>(stops), static_cast<unsigned long long>(stop_ms), static_cast<unsigned long long>(late));
      return errors.load() || lost.load() ? 1 : 0;
  }
  
-@@ -307,6 +331,13 @@ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std:
+ // The case the deferred wake must get right, made on purpose: the consumer is asleep, a held batch reaches Ring::kBatchBytes and is
+ // published without a wake (less than the wake amount), then the producer flushes with nothing new written and stops. The flush must
+-// wake the consumer: the ring has to be empty within 100 ms (the consumer's own sleep limit is 2 s).
++// wake the consumer: its sleep must not run to the limit.
+ int deferred_wake_case() {
+     Ring ring;
+     ring.start(1u << 20);
+     constexpr std::uint32_t kRounds = 200;
+-    std::atomic<std::uint32_t> got{0};
++    std::atomic<std::uint32_t> got{0}, late{0};
+     std::thread consumer([&] {
+         while (got.load() < kRounds) {
+             Header h;
+             const std::uint8_t *payload = nullptr;
+             if (!ring.peek(h, payload)) {
+-                ring.wait_for_work(2000);
++                const std::int64_t t0 = now_ms();
++                ring.wait_for_work(kLimit);
++                if (ran_out(now_ms() - t0) && ring.peek(h, payload)) late.fetch_add(1);
+                 continue;
+             }
+             ring.pop(h);
+@@ -170,22 +203,21 @@ int deferred_wake_case() {
+         }
+     });
+     std::vector<std::uint8_t> data(Ring::kBatchBytes + 4096, 0x5A);
+-    std::uint32_t late = 0;
+     for (std::uint32_t n = 0; n < kRounds; ++n) {
+         std::this_thread::sleep_for(std::chrono::milliseconds(1));   // the consumer goes to sleep
+         ring.hold();
+         ring.post(kGif, n, 0, data.data(), static_cast<std::uint32_t>(data.size()));   // over kBatchBytes: published at once, held
+         ring.flush();                                                                   // nothing new: only the owed wake is left
+-        const std::int64_t t0 = now_ms();
+-        while (!ring.empty() && now_ms() - t0 < 100) std::this_thread::yield();
+-        if (!ring.empty()) {
+-            if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
+-            else ++late;
++        while (!ring.empty()) std::this_thread::yield();
++        if (late.load() == 4) {
++            std::printf("FAIL: a flush left the consumer asleep until its limit 4 times, at round %u\n", n);
++            std::fflush(stdout);
++            std::_Exit(1);
+         }
+     }
+     consumer.join();
+-    std::printf("deferred wake: %u rounds, %u left asleep after the flush\n", kRounds, late);
+-    return late ? 1 : 0;
++    std::printf("deferred wake: %u rounds, %u left asleep after the flush\n", kRounds, late.load());
++    return late.load() ? 1 : 0;
+ }
+ 
+ }  // namespace
+@@ -196,7 +228,7 @@ int deferred_wake_case() {
+ // keep that space until the consumer has popped them: the producer writes new patterns as soon as A gives space back, so a message
+ // given back too early shows as wrong bytes. The consumer is sometimes slow (A then keeps more than a quarter of itself and the middle
+ // thread must wait for the consumer) and the producer sometimes pauses (the middle thread sleeps with messages still kept). Fails on any
+-// wrong message or when nothing moves for 1 s (a hang, or a sleep that only its time limit ended).
++// wrong message or when nothing moves for 3 s (a hang, or a sleep that only its time limit ended).
+ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std::uint32_t seed) {
+     Ring a, b;
+     a.start(cap_a);
+@@ -240,7 +272,7 @@ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std:
+                 }
+             }
+             b.flush();
+-            if (seen < messages) a.wait_for_work(2000);
++            if (seen < messages) a.wait_for_work(kLimit);
+         }
+         b.post(kVblank, ~0u, 0, nullptr, 0);   // the end
+         b.flush();
+@@ -252,7 +284,7 @@ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std:
+             Header h;
+             const std::uint8_t *payload = nullptr;
+             if (!b.peek(h, payload)) {
+-                b.wait_for_work(2000);
++                b.wait_for_work(kLimit);
+                 continue;
+             }
+             if (h.type == kVblank) break;
+@@ -275,13 +307,13 @@ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std:
+             still = now == last ? still + 1 : 0;
+             if (!still) moved = now_ms();
+             last = now;
+-            if (still == 10 && g_ticker.stalled_since(moved)) {   // the test's threads were kept off the processor: say nothing yet
++            if (still == 30 && g_ticker.stalled_since(moved)) {   // the test's threads were kept off the processor: say nothing yet
+                 g_let_off.fetch_add(1);
+                 still = 0;
+                 moved = now_ms();
+             }
+-            if (still == 10) {   // the middle thread sleeps at most 2 s at a time: a stall of 1 s means it slept with work to do
+-                std::printf("FAIL: lending stood still for 1 s at message %u\n", now);
++            if (still == 30) {   // the middle thread sleeps at most kLimit at a time: a stall of 3 s means it slept with work to do
++                std::printf("FAIL: lending stood still for 3 s at message %u\n", now);
+                 std::fflush(stdout);
+                 std::_Exit(1);
+             }
+@@ -306,17 +338,26 @@ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std:
+ }
  
  int main() {
++    if (!g_wakes) std::printf("the rings send no wake-up here (macOS before 14.4 or PS2_QUEUE_SLEEP): only messages and their order are checked, lost wake-ups are not judged\n");
      g_ticker.start();
 +    if (const char *e = std::getenv("PS2_STRESS_ROUNDS")) {  // only the two cases with the default wake amount, several times
 +        int bad = 0;
@@ -107,6 +272,26 @@ index 69ab7cd..05b0b3b 100644
 +        std::printf("%llu long sleeps while all threads were kept waiting (not counted)\n%s\n", static_cast<unsigned long long>(g_let_off.load()), bad ? "FAIL" : "PASS");
 +        return bad ? 1 : 0;
 +    }
++    const std::uint32_t part = g_wakes ? 1 : 8;
      int failed = deferred_wake_case();
-     failed |= lend_case(256u << 10, 64u << 10, 400000, 7);
-     failed |= lend_case(1u << 20, 256u << 10, 400000, 8);
+-    failed |= lend_case(256u << 10, 64u << 10, 400000, 7);
+-    failed |= lend_case(1u << 20, 256u << 10, 400000, 8);
+-    failed |= lend_case(256u << 10, 1u << 20, 400000, 9);
+-    failed |= run(64u << 10, 2000000, 1);
+-    failed |= run(256u << 10, 2000000, 2);
+-    failed |= run(1u << 20, 1000000, 3);
+-    failed |= run(64u << 10, 2000000, 4, 4u << 10, 256);   // held batches that find the consumer asleep and do not wake it
+-    failed |= run(256u << 10, 2000000, 5, 1u << 10, 256);
+-    failed |= run(1u << 20, 1000000, 6, 0, 256);            // 0: every held publish wakes, as before
++    failed |= lend_case(256u << 10, 64u << 10, 400000 / part, 7);
++    failed |= lend_case(1u << 20, 256u << 10, 400000 / part, 8);
++    failed |= lend_case(256u << 10, 1u << 20, 400000 / part, 9);
++    failed |= run(64u << 10, 2000000 / part, 1);
++    failed |= run(256u << 10, 2000000 / part, 2);
++    failed |= run(1u << 20, 1000000 / part, 3);
++    failed |= run(64u << 10, 2000000 / part, 4, 4u << 10, 256);   // held batches that find the consumer asleep and do not wake it
++    failed |= run(256u << 10, 2000000 / part, 5, 1u << 10, 256);
++    failed |= run(1u << 20, 1000000 / part, 6, 0, 256);            // 0: every held publish wakes, as before
+     g_ticker.stop();
+     if (g_let_off.load())
+         std::printf("%llu time limits ran out while the test's threads were kept off the processor (not counted)\n", static_cast<unsigned long long>(g_let_off.load()));

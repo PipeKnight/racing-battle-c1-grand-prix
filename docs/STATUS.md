@@ -20,8 +20,10 @@
   These are GitHub's virtual Macs and a test made of waiting. How much the game gains on a real Mac, nobody has measured.
 - **No wake-up gets lost.** The first run on GitHub's Macs reported some. The stress test counted wrongly: it took every long sleep for a
   loss, also when the virtual machine had only stopped the thread that delivers the work. A log of both sides showed 916 sleeps of over
-  100 ms. Every one ended when that thread went on, and the sleeper was back within 2.6 ms. The test now tells the two apart
-  (`patches/queue-stress-stopped-thread.patch`) and still catches a wake-up left out on purpose.
+  100 ms. Every one ended when that thread went on, and the sleeper was back within 2.6 ms. The test now goes by how a
+  sleep ends: a woken thread that runs late returns before its limit, one that nobody woke sleeps until the limit
+  (`patches/queue-stress-stopped-thread.patch`). On Linux, with a stand-in for Apple's calls, it caught three kinds of lost wake-ups put in
+  on purpose and ignored stopped threads on both sides. In this form it has not run on a Mac yet.
 - The Windows program of 1.0.2 passed its test on GitHub's Windows machine: an editor opened for `keys.ini` stays open when the game ends,
   and everything else ends with the EXE. My trial under Wine could not show the editor's part.
 
