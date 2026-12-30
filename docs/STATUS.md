@@ -9,9 +9,10 @@
   Nothing moves while the game or its setup runs, also if only the game itself is left without its start script: Windows opens no running program for writing, so each one in the folder is asked.
 - **Vulkan before the old shader compiler of Windows** (`patches/old-compiler-last.patch`, from my port of Rumble Racing, 6eae5f8). When Direct3D 12 does not start with the newer compiler DXC, or
   DXC is missing, the game took the old one, FXC. That needs many times as long, and its work is not kept for the next start. Now Vulkan comes first in these two cases. With DXC nothing changes.
-- **Windows: the setup works in a folder whose path has square brackets** (`CMakeBin()` in `packaging/Launcher.cs`, from my port of Rumble Racing, 56c21ec). CMake reads its own folder as a pattern and
-  then finds no compiler: a rebuild in `New place [2]` stopped under Wine with the real disc. The short name of the folder, which the program passed until now, does not help. Now CMake runs from a copy
-  in the temporary folder. `tests/windows_brackets.py` lets the finished EXE set up in such a folder on GitHub's Windows, with its real installer and after a real clean-up.
+- **Under Wine the setup works in a folder whose path has square brackets** (`CMakeBin()` in `packaging/Launcher.cs`, from my port of Rumble Racing, 56c21ec). CMake reads its own folder as a pattern and
+  then finds no compiler: a rebuild in `New place [2]` stopped there with the real disc. Until now the program passed the folder's short name. On a real Windows that helps, as Rumble Racing measured on
+  GitHub, so players were not affected; under Wine CMake gets the long name again. Now CMake runs from a copy in the temporary folder. `tests/windows_brackets.py` sets up in such a folder on GitHub's
+  Windows, with the finished EXE, its real installer and after a real clean-up.
 - **After the setup, what only the setup needed is deleted** (`tools/tidy.py`, from the same port, 3d87b95): the generated source, the objects and the runtime's source; on Windows also CMake, Ninja, the
   downloads and the parts of llvm-mingw for other processors. These go by an exact list with sizes and checksums, and a folder with one foreign file in it stays whole. The compiler stays, because the
   game compiles vector programs that turn up late. The game is ready before this begins, has to start once without the build's files, and otherwise gets them back. If it has to be compiled again,
