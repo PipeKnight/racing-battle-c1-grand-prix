@@ -2,10 +2,11 @@
 
 ## 2026-12-30 · Changes after 1.0.2
 
-- **Windows: the first start asks where the game's files go, and an installation can be moved** (`packaging/GameFolder.cs`, from my port of The Fast and the Furious, 7339adb and
-  bfea995). Before, everything went to `%LOCALAPPDATA%` on drive C without a question. An installation of 1.0.0 to 1.0.2 is found there and goes on unchanged. With `--data-dir`, as RecompLauncher
+- **Windows: the first start asks where the game's files go, and an installation can be moved** (`packaging/GameFolder.cs`, from my port of The Fast and the Furious, 7339adb,
+  bfea995 and aef3831). Before, everything went to `%LOCALAPPDATA%` on drive C without a question. An installation of 1.0.0 to 1.0.2 is found there and goes on unchanged. With `--data-dir`, as RecompLauncher
   starts the game, nothing changes. A finished build no longer depends on the folder of its compiler, so it stays valid after a move. `tests/windows_folder.py` tries all of it with a stand-in for the
   tools: the first start, later ones, moves on the same drive and to another, and moves that are cut off.
+  Nothing moves while the game or its setup runs, also if only the game itself is left without its start script: Windows opens no running program for writing, so each one in the folder is asked.
 - **Vulkan before the old shader compiler of Windows** (`patches/old-compiler-last.patch`, from my port of Rumble Racing, 6eae5f8). When Direct3D 12 does not start with the newer compiler DXC, or
   DXC is missing, the game took the old one, FXC. That needs many times as long, and its work is not kept for the next start. Now Vulkan comes first in these two cases. With DXC nothing changes.
 - **After the setup, what only the setup needed is deleted** (`tools/tidy.py`, from the same port, 3d87b95): the generated source, the objects and the runtime's source; on Windows also CMake, Ninja, the
