@@ -4,6 +4,7 @@
 
 - **Windows: you choose where the game goes.** Until now the build tools and the compiled game went to drive C without asking. I'm sorry about that. The first start now asks for a folder, shows how much space is free and suggests one beside the program. Everything of the game is in that one folder, so deleting it removes the game. Only a small text file in `%LOCALAPPDATA%` notes where the folder is.
 - **Windows: an existing installation can move,** to another drive for example. Hold Shift while you start the program, or start it with `--move`. Memory card, keys, quick saves and logs are copied and compared first; only then the old folder is deleted. Without that everything stays where it is. `--where` lists where everything is.
+- **Windows: folders with square brackets in the name work.** In a folder such as `Games [PS2]` the setup stopped with an error about the compiler.
 - **The game takes less space.** After the setup, whatever only the setup needed is deleted, also with RecompLauncher. On Windows about @LEFT@ GB remain. On Linux and macOS the compiled game shrinks; the build tools stay.
 - **What that costs on Windows:** if the game has to be compiled again, after an update or because its files were damaged, the program says so first and downloads about 115 MB of build tools again. That needs the internet.
 - **Analog triggers use their whole travel.** Before, accelerator and brake were full after about 40 % of the way. This holds for the racing triggers and for the pedals of a wheel; buttons and keys are as before.
