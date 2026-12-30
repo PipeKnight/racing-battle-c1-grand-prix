@@ -18,7 +18,10 @@
   game compiles vector programs that turn up late. The game is ready before this begins, has to start once without the build's files, and otherwise gets them back. If it has to be compiled again,
   after an update for example, the Windows program says so and downloads about 115 MB again. Without a connection that
   fails, but the note about the missing tools stays, so an older version that is still finished goes on. A deleted plain copy of a raw disc image is made again without a new build. Both from my port of
-  Rumble Racing (4bf516a).
+  Rumble Racing (4bf516a). A finished setup now also deletes the folder of an earlier one that broke off; before, only finished builds of older versions went, and 285 MB stayed in a trial.
+- **Tried with the real disc under Wine, finished EXE** (8b8a1f4, then e5b40b9): update over 1.0.2 in `%LOCALAPPDATA%`, clean-up, move to another drive, start there, and a damaged game that is compiled
+  again in `New place [2]`. Card, keys and all quick saves (65 files) stayed the same byte for byte. Compiler and game take 464 MB, before about 1.4 GB. After the clean-up the game still compiled 37 vector
+  programs that turned up late. Linux: the same update, 61 MB in the build. A small program stood in for PowerShell and took the tools from a local copy; the real installer ran on GitHub's Windows.
 - **The analog triggers use their whole travel.** The game does nothing below a pressure of about 22 and takes everything from 97 as full,
   so a trigger was at full throttle after 40 % of its way. Its travel is now spread over 22 to 97, for accelerator and brake alike, also
   for a wheel's pedals (`patches/pad-pedal-range.patch`, from my Kaido Battle 2 port). Buttons and keys press as hard as before.

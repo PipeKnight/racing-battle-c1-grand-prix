@@ -373,6 +373,13 @@ def clean(args, slot, command, compiler):
         pass  # a full disk; the next start tries again
 
 
+def delete_others(base, slot):
+    """An update leaves the former build unused, and a setup that broke off leaves an unfinished one. No other setup works here: this one holds the lock."""
+    for old in base.iterdir():
+        if old != slot and re.fullmatch("[0-9a-f]{20}", old.name) and old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old, ignore_errors=True)
+
+
 def runner_command(slot, info, image):
     return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
 
@@ -469,9 +476,7 @@ def setup(args):
     part = slot / "ready.part"
     part.write_text(json.dumps({f.relative_to(slot).as_posix(): digest(f) for f in files}, indent=2))
     part.replace(slot / "ready.json")
-    for old in base.glob("*/ready.json"):  # an update leaves the former build unused
-        if old.parent != slot and re.fullmatch("[0-9a-f]{20}", old.parent.name):
-            shutil.rmtree(old.parent, ignore_errors=True)
+    delete_others(base, slot)
     clean(args, slot, runner_command(slot, info, image), compiler)
     return slot, info, image, compiler
 

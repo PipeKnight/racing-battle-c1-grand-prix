@@ -233,6 +233,19 @@ class Input(unittest.TestCase):
                 self.assertFalse((temp / "logs/setup-1.log").exists())
             self.assertEqual(said.getvalue().count("Deleting what only the setup needed"), 1)
 
+    def test_a_finished_setup_deletes_former_builds_and_those_that_broke_off(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            slot, former, broken, others = base / ("0" * 20), base / ("a" * 20), base / ("b" * 20), (base / "downloads", base / "my own folder", base / ("c" * 19))
+            for folder in (slot, former, broken, *others):
+                (folder / "build").mkdir(parents=True)
+                (folder / "build/file").write_text("x")
+            (former / "ready.json").write_text("{}")
+            (base / ("d" * 20)).write_text("a file")
+            desktop.delete_others(base, slot)
+            self.assertEqual({f.name for f in base.iterdir()}, {slot.name, *(o.name for o in others), "d" * 20})
+            self.assertTrue((slot / "build/file").is_file())
+
     def test_a_finished_build_moves_with_its_compiler(self):
         said = "clang version {}\nTarget: x86_64-w64-windows-gnu\nInstalledDir: {}/bin\nConfiguration file: {}/bin/x86_64-w64-windows-gnu.cfg\n"
 
