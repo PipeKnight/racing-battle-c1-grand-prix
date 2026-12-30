@@ -19,6 +19,10 @@ Race Driver ports, 8f30352).
   Under Wine this holds for `tools/together.py`, with the real Python for Windows. For the EXE my trial under Wine could not show it: the editor ended there with and
   without the change. The same lines passed on Windows 11 in the two other ports, and `tests/windows_launcher.py` checks them on GitHub.
 - While the build tools are downloaded on Windows, the setup still shows no progress.
+- **Letters in the folder's name stopped the setup on Windows** (from my port of Rumble Racing, 0f781df). Python read and printed in the old code page of Windows, while
+  the translator names its files in UTF-8. So some letters in the path of the data folder, such as a user's name, stopped the setup: Ł on a Western Windows, the capital И
+  on a Russian one. Now every part of the setup uses UTF-8. In the Rumble Racing port GitHub's Windows machine failed in such a folder before the change and passed
+  after it. The package check of this game now builds in such a folder, too.
 
 **A short way for the most frequent vector data commands** (`patches/vif-quick-commands.patch`, back again). It was left out of 1.0.1 because its test did not end on
 GitHub's Mac. The test was only slow there: on macOS the engine's threads sleep for a millisecond whenever they wait for each other. With fewer lists on macOS it passes on
