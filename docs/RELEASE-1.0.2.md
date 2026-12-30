@@ -4,6 +4,7 @@
 - **Less work for the processor:** at the start of a race the game needs about 5 % fewer instructions on the C1 and about 3 % on Suzuka East, with the same pictures and the same sound.
 - **The setup says how far it is:** it now counts its long steps. Before, one line could stand still for minutes and look like a hang.
 - **Second start:** if the game is already running, the port now says so and ends. Before, the second start waited without a word.
+- **Letters in folder names:** on Windows, some letters in the folder's path stopped the setup, for example in user names like Łukasz or Иван. It now takes them.
 - **Closed setup:** if you end the setup by force, its compilers end too. On Windows everything now ends together with the EXE, the game as well, so a save that is just being written can be lost.
 - **Windows, `keys.ini`:** if you open it from the F1 menu, your editor stays open after the game ends. After a first start, 1.0.1 could close it with unsaved text.
 

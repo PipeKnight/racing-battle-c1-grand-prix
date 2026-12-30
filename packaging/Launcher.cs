@@ -252,7 +252,8 @@ class Launcher {
             path.Add(Environment.SystemDirectory);
             Environment.SetEnvironmentVariable("PATH", String.Join(";", path));
             Environment.SetEnvironmentVariable("CXX", "clang++");
-            args.InsertRange(0, new[] {"-I", "-B", Path.Combine(tmp, @"tools\desktop.py")});
+            // UTF-8 for all that Python reads and prints. In the old code page of Windows some letters of a folder's name stop the setup.
+            args.InsertRange(0, new[] {"-I", "-X", "utf8", "-B", Path.Combine(tmp, @"tools\desktop.py")});
             int code = Run(python, args, quiet);
             // An editor that the player opened from the game with keys.ini belongs to the job too. It stays open. From R: Racing Evolution (be22391).
             EndTogether(false);
