@@ -41,9 +41,20 @@ as SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 
 unpacked and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
 `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place. At its end it prepares the graphics card, so that the window is not black for
 long at the first start. Later starts go straight to the game. If something fails, the
-newest file in the folder `logs` says why. Keep the image where it is. Memory
-card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\RacingBattleRecomp`,
-`~/.local/share/RacingBattleRecomp` or `~/Library/Application Support/RacingBattleRecomp`.
+newest file in the folder `logs` says why. Keep the image where it is.
+
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it
+removes the game. The program says at the start where it is.
+
+- **Windows, from 1.0.3 on:** the first start asks for the folder, shows the free space of the drive and suggests `RacingBattleRecomp` beside
+  the program. If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\RacingBattleRecomp`. To move it, hold Shift
+  while you start the program, or start it with `--move`. A small file `RacingBattleRecomp.txt` in `%LOCALAPPDATA%` only notes the folder,
+  so that a newer program finds it. `--where` lists where everything is.
+- **Linux:** `~/.local/share/RacingBattleRecomp`. **macOS:** `~/Library/Application Support/RacingBattleRecomp`.
+- **RecompLauncher** keeps it inside the game's folder.
+
+On Linux and macOS, `RACING_BATTLE_DATA` or `--data-dir` names another folder. Graphics drivers keep their own stores of finished graphics
+programs elsewhere.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit. A note at the start says so.
 - **Keyboard:** W accelerates, S brakes, A and D or the left and right arrow keys steer, Space is the handbrake, E and Q shift up and

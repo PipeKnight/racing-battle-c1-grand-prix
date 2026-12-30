@@ -2,6 +2,10 @@
 
 ## 2026-12-30 · Changes after 1.0.2
 
+- **Windows: the first start asks where the game's files go, and an installation can be moved** (`packaging/GameFolder.cs`, from my port of The Fast and the Furious, 7339adb and
+  bfea995). Before, everything went to `%LOCALAPPDATA%` on drive C without a question. An installation of 1.0.0 to 1.0.2 is found there and goes on unchanged. With `--data-dir`, as RecompLauncher
+  starts the game, nothing changes. A finished build no longer depends on the folder of its compiler, so it stays valid after a move. `tests/windows_folder.py` tries all of it with a stand-in for the
+  tools: the first start, later ones, moves on the same drive and to another, and moves that are cut off.
 - **The analog triggers use their whole travel.** The game does nothing below a pressure of about 22 and takes everything from 97 as full,
   so a trigger was at full throttle after 40 % of its way. Its travel is now spread over 22 to 97, for accelerator and brake alike, also
   for a wheel's pedals (`patches/pad-pedal-range.patch`, from my Kaido Battle 2 port). Buttons and keys press as hard as before.
