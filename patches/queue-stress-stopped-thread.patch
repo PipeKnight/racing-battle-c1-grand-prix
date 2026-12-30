@@ -1,0 +1,112 @@
+Let the queue's stress test count only real lost wake-ups
+
+It took every sleep of the consumer over 100 ms for a lost wake-up unless its ticker thread had been stopped too. A virtual machine can
+stop one thread alone. With a producer stopped on purpose for 130 ms (PS2_STRESS_STALL) nothing was lost, and the test failed all the
+same. Now a sleep counts only if its message had been waiting, and the test says how often and how long the producer stood still. A wake-up
+left out on purpose still fails. PS2_STRESS_ROUNDS=<n> runs the two cases with the default wake amount n times, PS2_STRESS_MOST=<n> sets
+the number of losses that ends the test.
+
+diff --git a/tests/gs_queue_stress.cpp b/tests/gs_queue_stress.cpp
+index 69ab7cd..05b0b3b 100644
+--- a/tests/gs_queue_stress.cpp
++++ b/tests/gs_queue_stress.cpp
+@@ -18,6 +18,7 @@
+ // a limit that runs out while it was is not counted (the run says how many were let off), and on an idle machine nothing changes.
+ #include "gs/queue.hpp"
+ 
++#include <algorithm>
+ #include <atomic>
+ #include <chrono>
+ #include <cstdio>
+@@ -72,6 +73,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+     std::atomic<bool> done{false};
+     std::atomic<std::uint32_t> errors{0};
+     std::atomic<std::uint64_t> lost{0}, sleeps{0};
++    // A system can stop one thread and let the ticker run, as a virtual machine does. So the producer notes when it wrote each message and
++    // when it went on after more than kStallMs without a step, and the consumer whether it is waiting at all. A long sleep counts only if
++    // its message had been there for over 100 ms and the producer had not just gone on. When a wake-up is lost and the ring fills up, the
++    // producer stands still, too, but it goes on only after the consumer has returned.
++    std::vector<std::atomic<std::int64_t>> written(65536);
++    std::atomic<std::int64_t> went_on{-1};
++    std::atomic<bool> waiting{false};
++    std::uint64_t stops = 0, stop_ms = 0, late = 0;
+ 
+     std::thread consumer([&] {
+         std::mt19937 rng(seed * 7 + 1);
+@@ -81,11 +90,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+             const std::uint8_t *payload = nullptr;
+             if (!ring.peek(h, payload)) {
+                 const std::int64_t t0 = now_ms();
++                waiting.store(true);
+                 ring.wait_for_work(2000);
++                waiting.store(false);
+                 sleeps.fetch_add(1);
+-                if (now_ms() - t0 > 100) {
+-                    if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
+-                    else if (lost.fetch_add(1) == 3) {
++                if (const std::int64_t t1 = now_ms(); t1 - t0 > 100) {
++                    if (!ring.peek(h, payload) || t1 - written[expect % written.size()].load() <= 100 || went_on.load() >= t0) ++late;   // the producer was late
++                    else if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
++                    else if (static const long most = std::getenv("PS2_STRESS_MOST") ? std::atol(std::getenv("PS2_STRESS_MOST")) : 4; lost.fetch_add(1) + 1 == static_cast<std::uint64_t>(most)) {
+                         std::printf("FAIL: the consumer slept over 100 ms with work posted 4 times (lost wake-ups), at message %u\n", expect);
+                         std::fflush(stdout);
+                         std::_Exit(1);
+@@ -116,7 +128,14 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+     // and arrive in order like any other.
+     std::vector<std::uint8_t> data(capacity * 2);
+     std::uint32_t spilled = 0;
++    std::int64_t before = now_ms();
+     for (std::uint32_t n = 0; n < messages; ++n) {
++        const std::int64_t step = now_ms();
++        if (step - before > Ticker::kStallMs) {
++            went_on.store(step);
++            ++stops, stop_ms = std::max(stop_ms, static_cast<std::uint64_t>(step - before));
++        }
++        before = step;
+         if (rng() % 64 == 0) ring.hold();
+         const std::uint32_t r = rng() % 100;
+         const bool huge = r == 99 && rng() % 8 == 0;
+@@ -124,8 +143,11 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+                                                                                       : rng() % static_cast<std::uint32_t>(capacity / 4);
+         spilled += 16 + ((bytes + 15) & ~15u) > capacity / 4;
+         for (std::uint32_t i = 0; i < bytes; ++i) data[i] = pattern(n, i);
++        written[n % written.size()].store(now_ms());
+         ring.post(static_cast<Type>(kGif + n % 3), n, n ^ 0x5A5A5A5Au, data.data(), bytes);
+         if (rng() % flush_every == 0) ring.flush();
++        if (static const long stall = std::getenv("PS2_STRESS_STALL") ? std::atol(std::getenv("PS2_STRESS_STALL")) : 0; stall && n % 300000 == 299999)
++            std::this_thread::sleep_for(std::chrono::milliseconds(stall));   // as if the system had stopped only the producer
+         if (rng() % 1024 == 0) {
+             ring.flush();
+             std::this_thread::sleep_for(std::chrono::microseconds(rng() % 200));   // let the consumer go to sleep
+@@ -136,7 +158,7 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+             std::this_thread::sleep_for(std::chrono::milliseconds(30));
+             while (!ring.empty() && now_ms() - t0 < 100) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+             if (!ring.empty()) {
+-                if (g_ticker.stalled_since(t0)) g_let_off.fetch_add(1);
++                if (g_ticker.stalled_since(t0) || !waiting.load()) g_let_off.fetch_add(1);   // not waiting: awake, but kept off the processor
+                 else if (lost.fetch_add(1) < 3) std::printf("a flush left the consumer asleep with work published, at message %u\n", n);
+             }
+         }
+@@ -146,6 +168,8 @@ int run(std::size_t capacity, std::uint32_t messages, std::uint32_t seed, std::u
+     waker.join();
+     std::printf("ring %zu KiB, wake after %llu KiB, %u messages (%u through the heap): %u wrong, %llu consumer sleeps, %llu lost wake-ups\n", capacity >> 10, static_cast<unsigned long long>(wake_bytes >> 10), messages, spilled, errors.load(),
+                 static_cast<unsigned long long>(sleeps.load()), static_cast<unsigned long long>(lost.load()));
++    if (stops || late)
++        std::printf("  the producer stood still %llu times, %llu ms at most; %llu long sleeps ended with its next step (not counted)\n", static_cast<unsigned long long>(stops), static_cast<unsigned long long>(stop_ms), static_cast<unsigned long long>(late));
+     return errors.load() || lost.load() ? 1 : 0;
+ }
+ 
+@@ -307,6 +331,13 @@ int lend_case(std::size_t cap_a, std::size_t cap_b, std::uint32_t messages, std:
+ 
+ int main() {
+     g_ticker.start();
++    if (const char *e = std::getenv("PS2_STRESS_ROUNDS")) {  // only the two cases with the default wake amount, several times
++        int bad = 0;
++        for (long n = std::atol(e), i = 0; i < n; ++i) bad += run(64u << 10, 1000000, 1 + 2 * static_cast<std::uint32_t>(i)) + run(256u << 10, 1000000, 2 + 2 * static_cast<std::uint32_t>(i));
++        g_ticker.stop();
++        std::printf("%llu long sleeps while all threads were kept waiting (not counted)\n%s\n", static_cast<unsigned long long>(g_let_off.load()), bad ? "FAIL" : "PASS");
++        return bad ? 1 : 0;
++    }
+     int failed = deferred_wake_case();
+     failed |= lend_case(256u << 10, 64u << 10, 400000, 7);
+     failed |= lend_case(1u << 20, 256u << 10, 400000, 8);

@@ -1,0 +1,66 @@
+name: Queues between the engine's threads
+# After a change to them: how long do the engine's threads wait for each other on a Mac, before and after, and is no wake-up lost? No game data, no packages.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [patches/mac-wake.patch, patches/queue-stress-stopped-thread.patch, patches/vif-quick-commands.patch, tests/one_engine_test.py, .github/workflows/queues.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CXX: clang++
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          command -v ninja || brew install ninja
+          brew list sdl2 >/dev/null 2>&1 || brew install sdl2
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix sdl2)" >> "$GITHUB_ENV"
+      - name: Install the player's own build tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -B tests/one_engine_test.py ps2queuestresstest --installer "$env:RUNNER_TEMP\portable.ps1"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tools = "$env:RUNNER_TEMP\rb-tools"
+          $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$env:RUNNER_TEMP\portable.ps1" -Dir $tools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Build the tests
+        run: python -B tests/one_engine_test.py ps2queuestresstest ps2vifquicktest --build-only
+      - name: Look for lost wake-ups, several times, the new way and the former one
+        if: runner.os == 'macOS'
+        run: |
+          failed=0; B=local/one-test/build; sysctl -n hw.ncpu machdep.cpu.brand_string
+          for n in 1 2 3; do
+            echo "== round $n, new way"; PS2_STRESS_MOST=1000 PS2_STRESS_ROUNDS=3 $B/ps2queuestresstest || failed=1
+            echo "== round $n, former way"; PS2_QUEUE_SLEEP=1 PS2_STRESS_MOST=1000 PS2_STRESS_ROUNDS=1 $B/ps2queuestresstest || failed=1
+          done
+          exit $failed
+      - name: The whole stress test
+        if: always()
+        shell: bash
+        run: |
+          failed=0; for n in 1 2; do echo "== whole test $n"; PS2_STRESS_MOST=1000 local/one-test/build/ps2queuestresstest || failed=1; done; exit $failed
+      - name: How long waiting takes
+        if: always()
+        shell: bash
+        run: |
+          [ "$RUNNER_OS" != macOS ] || { echo "== former way"; PS2_QUEUE_SLEEP=1 local/one-test/build/ps2vifquicktest | tail -n 3; }
+          echo "== as it is"; local/one-test/build/ps2vifquicktest | tail -n 3

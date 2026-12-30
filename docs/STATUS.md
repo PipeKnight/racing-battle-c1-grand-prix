@@ -1,5 +1,18 @@
 # Status
 
+## 2026-12-30 · Changes after 1.0.2
+
+- **On the Mac, the engine's threads wake each other.** Until now a thread without work slept for a millisecond and looked again, because
+  the wake-up that Linux and Windows have was missing there (`patches/mac-wake.patch`). In the engine's own test, a part that consists
+  almost only of handovers took 107 ms instead of 59,935 on macOS 15 and 165 ms instead of 55,988 on macOS 26, with the same results.
+  These are GitHub's virtual Macs and a test made of waiting. How much the game gains on a real Mac, nobody has measured.
+- **No wake-up gets lost.** The first run on GitHub's Macs reported some. The stress test counted wrongly: it took every long sleep for a
+  loss, also when the virtual machine had only stopped the thread that delivers the work. A log of both sides showed 916 sleeps of over
+  100 ms. Every one ended when that thread went on, and the sleeper was back within 2.6 ms. The test now tells the two apart
+  (`patches/queue-stress-stopped-thread.patch`) and still catches a wake-up left out on purpose.
+- The Windows program of 1.0.2 passed its test on GitHub's Windows machine: an editor opened for `keys.ini` stays open when the game ends,
+  and everything else ends with the EXE. My trial under Wine could not show the editor's part.
+
 ## 2026-12-29 · Changes after 1.0.1
 
 **Setup that keeps talking, second start, closed setup** (from my ports of Battle Gear 3, 018888b and 85302f4, and the first WRC, e7a758f; the refusal comes from the TOCA
