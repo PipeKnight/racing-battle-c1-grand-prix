@@ -51,6 +51,10 @@ With the files of e37d20b:
   it should. On GitHub's Windows machine the graphics programs of this package compiled.
 - The update over 1.0.1 finishes, and the game starts afterwards. Memory card, keys and quick saves stay as they were.
 
+**The files to publish** come from d0b5d01 ([run 52720427559](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52720427559)). That commit only lets GitHub sign the files of a
+release branch. Everything inside the packages is the same as in e37d20b, byte for byte. The Windows EXE itself differs in its build time and in the random number that the compiler gives each
+build. The signature in `provenance.jsonl` names exactly these six files.
+
 The Mac app was not started here. GitHub's Mac built it and ran the package check.
 
 ## 2026-12-29 · Changes after 1.0.1
