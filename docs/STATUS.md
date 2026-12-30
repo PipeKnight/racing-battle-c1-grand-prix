@@ -28,6 +28,31 @@
 - The Windows program of 1.0.2 passed its test on GitHub's Windows machine: an editor opened for `keys.ini` stays open when the game ends,
   and everything else ends with the EXE. My trial under Wine could not show the editor's part.
 
+## 2026-12-30 · The finished files of 1.0.2
+
+The whole check was done with the packages of ef9d860. After it came one more fix, for letters in folder names on Windows (e37d20b, [run
+52686409222](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52686409222)). In those packages only `tools/desktop.py` and the Windows EXE differ, besides the build date
+in the Linux description and 32 bytes of the Mac app's signature. All on Linux, the EXE under Wine.
+
+With the files of ef9d860:
+
+- Compared with the published 1.0.1, only what this version changes differs. The checksums are right, and all three systems carry the icon.
+- The setup from an empty folder and the update over 1.0.1 both finish; the update removes the old compiled game. Memory card, keys and quick saves stay as they were. The old save leads into
+  the garage as in 1.0.1 (75 of 75 pictures the same), and a quick save of 1.0.1 goes on in 1.0.2. It was made while the game was starting, so those pictures show little.
+- A second start is refused while the first game runs, with `--direct` and with `--prepare`. All settings of the RecompLauncher profile start the game; tried without RecompLauncher.
+- With the build of the updated installation, the race on Suzuka East and the drift battle give the pictures of the build I had checked before, 13 of 13, with the same cycle counts.
+- Both installations show the game's first pictures in a window on the graphics card. No race was drawn on the card with these files.
+
+With the files of e37d20b:
+
+- The EXE accepts the real disc and refuses another game. In a folder named "José Ł Ж", with its output in a pipe, it did the whole setup, 162 vector programs included, and then ran
+  300 pictures of the game without a window.
+- Its last step, preparing the graphics card, failed under Wine: Direct3D 12 did not start with the newer shader compiler there, and Wine has no working old one. The setup said so and went on, as
+  it should. On GitHub's Windows machine the graphics programs of this package compiled.
+- The update over 1.0.1 finishes, and the game starts afterwards. Memory card, keys and quick saves stay as they were.
+
+The Mac app was not started here. GitHub's Mac built it and ran the package check.
+
 ## 2026-12-29 · Changes after 1.0.1
 
 **Setup that keeps talking, second start, closed setup** (from my ports of Battle Gear 3, 018888b and 85302f4, and the first WRC, e7a758f; the refusal comes from the TOCA

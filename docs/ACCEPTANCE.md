@@ -24,8 +24,8 @@ is listed in [HAND-TEST.md](HAND-TEST.md).
       [run 51666954310](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/51666954310), 9a4a82c, released as [0.1.0](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v0.1.0))
 - [x] Setup on Linux with only SteamOS's programs, up to a picture
 - [ ] Setup on a real SteamOS, and the download of its build tools in full
-- [x] The Windows EXE itself accepts the real disc and refuses another one, under Wine (0.1.1, 0.1.2, 1.0.0 and 1.0.1)
-- [x] Updates from 0.1.0 to 0.1.1, from 0.1.1 to 0.1.2, from 0.1.2 to 1.0.0 and from 1.0.0 to 1.0.1 on Linux: memory card, keys and a saved state kept
+- [x] The Windows EXE itself accepts the real disc and refuses another one, under Wine (0.1.1, 0.1.2, 1.0.0, 1.0.1 and 1.0.2)
+- [x] Updates from 0.1.0 to 0.1.1, from 0.1.1 to 0.1.2, from 0.1.2 to 1.0.0, from 1.0.0 to 1.0.1 and from 1.0.1 to 1.0.2 on Linux: memory card, keys and a saved state kept
 - [ ] Setup from a disc and first start on a real Windows PC and a real Mac
 - [ ] The profile used through RecompLauncher itself; [its features](LAUNCHER.md) are tested without it
 - [ ] RecompLauncher: 4 of 4 features on the Developer Hub card (2026-12-26: 3 of 4, "Straight to Game" is missing, see [LAUNCHER.md](LAUNCHER.md))
