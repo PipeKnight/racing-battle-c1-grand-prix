@@ -1,5 +1,17 @@
 # Status
 
+## 2026-12-31 · The finished 1.0.3 files
+
+From 5651024 ([run 52949248800](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52949248800)). The checksums are right and `provenance.jsonl` names exactly the six files. Everything that differs from 1.0.2 is a file
+that a commit or an engine patch changed. The icon is there on every platform.
+
+- **Windows EXE under Wine:** accepts the real disc and refuses another game's. Update over 1.0.2 in `%LOCALAPPDATA%`, second start, move to another drive, start there, a compiler that still works after the clean-up, and a
+  damaged game that is compiled again (stopped after 400 s). All 65 files of the player stayed the same. The tools came from a local copy, not from the internet.
+- **Linux AppImage:** update over 1.0.2, second start, 300 pictures of the game; the 65 files stayed the same.
+- **Recorded drives with that setup:** drift battle 3 of 3 pictures identical, Suzuka 10 of 10, both with the same cycle count as before, and nothing compiled later. C1 race, against the engine with the lamps repaired: frames 6,000 to 9,000 of the whole drive, 4 of 4
+  (it ended at the script's limit of 90 minutes on the busy machine), then from a state at 7,700 every 200th frame to 10,000, 12 of 12. Frames 8,000 and 9,000 are in both, so that is 14 different pictures. Not compared with this setup: the race after 10,000.
+- Not started here: the Mac app. GitHub's Mac built it and ran the package check.
+
 ## 2026-12-31 · Changes after 1.0.2
 
 - **Races on the C1 no longer wait for the graphics card in every picture** (`patches/late-count.patch`, on top of `late-depth.patch`, `late-depth-places.patch` and `late-sun.patch` from my ports of
@@ -11,12 +23,15 @@
   shows (1 to 3 of 256 points in five pictures): the pictures are the same, and a state saved in one of the five holds the same share in main memory, also when a wrong one
   was left there first. A control that stores the late share elsewhere ends with a wrong one. The states differ in four bytes, two copies of a processor register that held the
   sum. So little sun does not show in the picture, the control looks the same: a bright flare has not been compared.
+  The waits, counted in a window on two processor cores with an NVIDIA card and Vulkan, frames 7,158 to 7,900 of the C1 race, 1.0.2 against this version: at 1x every one of 38 slow seconds held waits, 20 on average
+  and 274 ms, against 20 slow seconds without any; at 4x 72 with 10 waits and 317 ms against 42 without any. The computer was shared, so the seconds say nothing about pictures a second.
   `ps2latecounttest` checks it in the package without game data.
 - **The blur at speed needs a sixth of the drawing passes** (`patches/depth-pages.patch`, found while looking for the cause of the same report). In a race on the C1 the game shrinks the picture into a corner
   of its depth buffer and draws it back as about a thousand triangles. The renderer compared memory from the first to the last address, saw an overlap for each of them and gave it a pass and a copy of its own.
   It now compares the pages of memory. On an NVIDIA card with Vulkan, 2,600 pictures of the race: 1,022 passes in a picture became 161, the passes of all pictures fell from 1,032,263 to 267,537 and the copies
   from 858,120 to 93,394, and 130 of 130 pictures are the same, at 1x and at 4x. `ps2depthpagestest` compares one go with triangle by triangle, byte for byte, at 1x to 4x, with a control that must fail. A first
-  version failed it above 1x. It needs a graphics card or software Vulkan, so it does not run with the packages. Not tried: Direct3D 12, Metal, cards of other makers. What it brings in pictures a second is not measured.
+  version failed it above 1x. It needs a graphics card or a software adapter and has a workflow of its own (`drawing.yml`): Direct3D 12 on WARP, Vulkan on llvmpipe and
+  Metal on GitHub's Mac pass at 1x, 2x and 3x ([run 52947164985](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52947164985)). Not tried: the game itself with Direct3D 12 or Metal, cards of other makers. What it brings in pictures a second is not measured.
 - **Street lamps at night, and signs and gantries by day** (`patches/mip-addresses.patch`, from my port of Tokyo Xtreme Racer 3). The game lets the console work out where the smaller copies of a texture lie. The
   port had its own rule for that and read other parts of the memory: at night golden scraps instead of round lamps, by day smeared blocks instead of the lattice of the gantries. The right rule was measured on a
   console by TellowKrinkle, F0bes and refractionpcsx2 (github.com/PCSX2/pcsx2/discussions/5604; their findings, no code). Three of 13 recorded drives change: the C1 race in 127 of 227 pictures, the third course in

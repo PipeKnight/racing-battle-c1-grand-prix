@@ -1,9 +1,7 @@
-**Draft. Version 1.0.3 is not released yet.**
-
 ### Changes since 1.0.2
 
-- **Races on the C1 no longer wait for the graphics card in every picture.** Until now my port waited each time until the graphics card had finished drawing, only to learn whether the sun is visible. A lower resolution hardly helped against that. That wait is gone, and the picture stays the same. How many more pictures a second you get, I have not measured. Thanks to the player whose log showed it.
-- **Less work for the graphics card in races on the C1.** The blur at speed takes about a sixth of the drawing passes, and the picture stays the same.
+- **Races on the C1 no longer wait for the graphics card in every picture.** Until now my port waited each time until the graphics card had finished drawing, only to learn whether the sun is visible. A lower resolution hardly helped against that. That wait is gone, and the picture stays the same. With two processor cores, the slow stretches of 1.0.2 spent 27 to 32 % of the time waiting like this; now it is nothing. How many more pictures a second you get depends on your PC, and I have no figure for it. Thanks to the player whose log showed it.
+- **Less work for the graphics card in races on the C1.** The blur at speed takes about a sixth of the drawing passes (161 instead of 1,022 in a picture I looked at), and the picture stays the same.
 - **Street lamps and signs look right.** At night, lamps could turn into golden scraps, and by day the gantries over the road were smeared. All versions until now had this fault.
 - **Windows: you choose where the game goes.** Until now the build tools and the compiled game went to drive C without asking. I'm sorry about that. The first start now asks for a folder, shows how much space is free and suggests one beside the program. Everything of the game is in that one folder, so deleting it removes the game. Only a small text file in `%LOCALAPPDATA%` notes where the folder is.
 - **Windows: an existing installation can move,** to another drive for example. Hold Shift while you start the program, or start it with `--move`. Memory card, keys, quick saves and logs are copied and compared first; only then the old folder is deleted. Without that everything stays where it is. `--where` lists where everything is.
@@ -45,9 +43,14 @@ With a controller the classic layout is the default. For analog triggers, launch
 
 **I have not played this version by hand.** Test programs did all of this:
 
-- (follows with the check of the finished files)
+- **The waits on the C1:** the start of a race in a window, on Linux with Vulkan, at 1x and 4x, 1.0.2 against 1.0.3. In every slow second 1.0.2 waited for the graphics card, 1.0.3 in none.
+- **The blur at speed:** 130 pictures of a race are the same as before at 1x, and 130 at 4x. The test of the new way also passes with Direct3D 12, Vulkan and Metal on GitHub's machines, without the game.
+- **Lamps and signs:** 13 recorded drives, picture by picture. Three change, ten stay the same. In the pictures I looked at one thing is not better: a far railing on the third course was striped and is dark now. The game overwrites that part of its texture itself.
+- **The sun:** my recordings show very little of it. The value the game gets is right, but I have not compared a bright flare.
+- **The finished Windows program,** under Wine: it accepts my disc and refuses another game's, updates 1.0.2 in its old folder, moves everything to another drive and starts there. On Linux the update over 1.0.2 works, too. Memory card, keys and quick saves stayed the same.
+- **Recorded drives** with the finished setup: the drift battle and the Suzuka race draw the same pictures as the build I had checked before (3 and 10 compared). On the C1 I compared the first part of the race, up to frame 10,000 of the recording: 14 pictures, all the same. The rest of that race was not driven with the finished setup.
 - **From earlier versions:** every controller button in a lap and in the menus, the driving keys in a real window, saving and loading of the lap record, money and car setup after a restart, and virtual controllers with all 71 layouts of the list for 8BitDo controllers.
-- **Speed:** measured with a build from before 0.1.1. In a tiny test window, the start of a race with six cars on the C1 reached 87 pictures a second at 4x on four slow processor cores, and 115 at 2x on two. The game needs 60. The graphics card was a fast one (NVIDIA RTX 4000 SFF Ada).
+- **Speed:** I have no figure for this version. The ones I gave before came from a fast graphics card and did not show the waits on the C1.
 
 ### Known limits
 
