@@ -202,7 +202,7 @@ def installed(slot):
 def environment(slot, compiler, api="auto"):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PS2_")}
     env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(slot / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=str(compiler),
-               PS2_WHEEL_FFB="off", PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
+               PS2_WHEEL_FFB="off", PS2_LATE_COUNT=discs.LATE_COUNT, PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
     if api == "software":
         env["PS2_GS"] = "cpu"
     elif api != "auto":
@@ -361,6 +361,8 @@ def clean(args, slot, command, compiler):
     if note.exists():
         return
     print("Deleting what only the setup needed", flush=True)
+    for old in slot.glob("tmp*"):  # an earlier clean-up was ended by force; whoever comes here holds the lock, so nobody uses them
+        shutil.rmtree(old, ignore_errors=True)
     gone = tidy.build_files(slot, backend.revision(), lambda: starts(slot, command, compiler))
     if not gone:
         print("The files of the build stay, because the game did not start without them", flush=True)

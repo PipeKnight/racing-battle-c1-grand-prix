@@ -114,3 +114,10 @@ queue-stress-stopped-thread.patch
 pad-pedal-range.patch
 test-driver-pressure.patch
 old-compiler-last.patch
+mip-addresses.patch
+late-depth.patch
+late-depth-places.patch
+late-sun.patch
+late-count.patch
+stop-compilers.patch
+depth-pages.patch

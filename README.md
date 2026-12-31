@@ -91,6 +91,9 @@ that project, by exoteric33, ripsnort and Stilgear; each file names its commits.
 [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence.
 
+How the console finds the smaller copies of a texture was [measured by TellowKrinkle, F0bes and
+refractionpcsx2](https://github.com/PCSX2/pcsx2/discussions/5604); I used their findings, no code.
+
 The button layouts of controllers that SDL does not know come from the community's
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
 [zlib licence](third_party/gamecontrollerdb/LICENSE).

@@ -2,12 +2,16 @@
 
 ### Changes since 1.0.2
 
+- **Races on the C1 no longer wait for the graphics card in every picture.** Until now my port waited each time until the graphics card had finished drawing, only to learn whether the sun is visible. A lower resolution hardly helped against that. That wait is gone, and the picture stays the same. How many more pictures a second you get, I have not measured. Thanks to the player whose log showed it.
+- **Less work for the graphics card in races on the C1.** The blur at speed takes about a sixth of the drawing passes, and the picture stays the same.
+- **Street lamps and signs look right.** At night, lamps could turn into golden scraps, and by day the gantries over the road were smeared. All versions until now had this fault.
 - **Windows: you choose where the game goes.** Until now the build tools and the compiled game went to drive C without asking. I'm sorry about that. The first start now asks for a folder, shows how much space is free and suggests one beside the program. Everything of the game is in that one folder, so deleting it removes the game. Only a small text file in `%LOCALAPPDATA%` notes where the folder is.
 - **Windows: an existing installation can move,** to another drive for example. Hold Shift while you start the program, or start it with `--move`. Memory card, keys, quick saves and logs are copied and compared first; only then the old folder is deleted. Without that everything stays where it is. `--where` lists where everything is.
 - **The game takes less space.** After the setup, whatever only the setup needed is deleted, also with RecompLauncher. On Windows about 0.5 GB remain instead of 1.4 GB. What an earlier setup left behind when it broke off goes as well. On Linux and macOS the compiled game shrinks; the build tools stay.
 - **What that costs on Windows:** if the game has to be compiled again, after an update or because its files were damaged, the program says so first and downloads about 115 MB of build tools again. That needs the internet.
 - **Analog triggers use their whole travel.** Before, accelerator and brake were full after about 40 % of the way. This holds for the racing triggers and for the pedals of a wheel; buttons and keys are as before.
 - **Windows without the newer shader compiler:** if Direct3D 12 can't use Microsoft's DXC, the game now takes Vulkan before the old compiler, which can need minutes at every start. Most players won't notice.
+- **Linux and Mac:** when you close the game, its compilers now end with it.
 - **Mac: the threads of the engine no longer wait for each other in small sleeps.** In a test made only of such waiting this takes a hundredth of the time or less. How much the game gains, I have not measured.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, your own keys, settings and quick saves stay.

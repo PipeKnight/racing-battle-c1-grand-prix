@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 # Tests of the runtime's own patches that need no game data, no display and no graphics card
-TESTS = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2decodeindextest", "ps2drawsetuptest", "ps2vuroundtest", "ps2vucleanuptest", "ps2iopheldtest", "ps2vifquicktest")
+TESTS = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2decodeindextest", "ps2drawsetuptest", "ps2vuroundtest", "ps2vucleanuptest", "ps2iopheldtest", "ps2latecounttest", "ps2vifquicktest", "ps2mipmaptest", "ps2exitcompilerstest")
 
 
 def fixture():
@@ -94,7 +94,8 @@ def main():
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", *TESTS], check=True)
         for name in TESTS:
-            subprocess.run([work / ("build/" + name + desktop.EXE)], cwd=work, check=True, timeout=120)
+            only = ["--cpu"] if name == "ps2mipmaptest" else []  # its part for a graphics card is not tried on these machines
+            subprocess.run([work / ("build/" + name + desktop.EXE), *only], cwd=work, check=True, timeout=120)
         for layout, pedals in (("classic", ""), ("racing-triggers", ""), ("wheel", ""), ("classic", desktop.PEDALS), ("racing-triggers", desktop.PEDALS)):
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
                            env=dict(env, PS2_PAD_PROFILE=layout, **({"PS2_PAD_PEDAL_RANGE": pedals} if pedals else {})))

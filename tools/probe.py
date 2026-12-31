@@ -13,6 +13,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from disc import LATE_COUNT  # noqa: E402
+
 CLOCK = "1700000000"
 
 
@@ -83,6 +86,7 @@ def main():
         command += ["--save-state", args.save_state]
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
     env["PS2_GS"] = args.renderer
+    env["PS2_LATE_COUNT"] = LATE_COUNT
     if args.compiled or args.renderer == "gpu":  # compiled vector programs, kept between runs
         cache = args.game.resolve() / "vu-live"
         cache.mkdir(exist_ok=True)

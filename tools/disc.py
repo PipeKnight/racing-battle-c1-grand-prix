@@ -12,6 +12,9 @@ import struct
 # Serial of each known edition -> video option for the runner.
 EDITIONS = {"SLPM-65897": "--ntsc"}
 PROGRAM = "b1ad3268c685d3c1a020506a1bf0009d886d7bc061c12a92b049e15d52befb87"  # its boot program, version 1.03
+# Where this program asks whether the sun is hidden (PS2_LATE_COUNT, patches/late-count.patch): the address of the values it reads back, the share of them
+# that is visible, a place between the count and the store of that share, and the starts of the four functions that count, use the share, allocate and free.
+LATE_COUNT = "747190,747194,22AB34,22AAA0,229BF0,226910,226BF0"
 # (stride, user data offset) in the order they are tried.
 LAYOUTS = ((2048, 0), (2352, 24), (2352, 16), (2336, 8), (2448, 24))
 

@@ -1,5 +1,31 @@
 # Status
 
+## 2026-12-31 · Changes after 1.0.2
+
+- **Races on the C1 no longer wait for the graphics card in every picture** (`patches/late-count.patch`, on top of `late-depth.patch`, `late-depth-places.patch` and `late-sun.patch` from my ports of
+  Enthusia, Rumble Racing and WRC II Extreme). A player reported 18 to 31 pictures a second in a race, and hardly more at 1x than at 4x. The log showed one wait for the card in every picture, 17 to 35 ms long. At
+  the end of a picture the game reads 16 x 16 depth values at the sun's place, counts how many are untouched and stores that share for the lens flare of its next picture. The port waited at the read until the card
+  had drawn everything. Now the share comes later, but before the game uses it. In one recorded C1 race the game does this 7,797 times, on Suzuka, in the drift battle and on the fifth course never.
+  My own speed measurements had not shown it.
+  Checked in the game with the software renderer and the drawing thread, waiting against not waiting, 65 pictures of the C1 race from 7,701 on, where a little of the sun
+  shows (1 to 3 of 256 points in five pictures): the pictures are the same, and a state saved in one of the five holds the same share in main memory, also when a wrong one
+  was left there first. A control that stores the late share elsewhere ends with a wrong one. The states differ in four bytes, two copies of a processor register that held the
+  sum. So little sun does not show in the picture, the control looks the same: a bright flare has not been compared.
+  `ps2latecounttest` checks it in the package without game data.
+- **The blur at speed needs a sixth of the drawing passes** (`patches/depth-pages.patch`, found while looking for the cause of the same report). In a race on the C1 the game shrinks the picture into a corner
+  of its depth buffer and draws it back as about a thousand triangles. The renderer compared memory from the first to the last address, saw an overlap for each of them and gave it a pass and a copy of its own.
+  It now compares the pages of memory. On an NVIDIA card with Vulkan, 2,600 pictures of the race: 1,022 passes in a picture became 161, the passes of all pictures fell from 1,032,263 to 267,537 and the copies
+  from 858,120 to 93,394, and 130 of 130 pictures are the same, at 1x and at 4x. `ps2depthpagestest` compares one go with triangle by triangle, byte for byte, at 1x to 4x, with a control that must fail. A first
+  version failed it above 1x. It needs a graphics card or software Vulkan, so it does not run with the packages. Not tried: Direct3D 12, Metal, cards of other makers. What it brings in pictures a second is not measured.
+- **Street lamps at night, and signs and gantries by day** (`patches/mip-addresses.patch`, from my port of Tokyo Xtreme Racer 3). The game lets the console work out where the smaller copies of a texture lie. The
+  port had its own rule for that and read other parts of the memory: at night golden scraps instead of round lamps, by day smeared blocks instead of the lattice of the gantries. The right rule was measured on a
+  console by TellowKrinkle, F0bes and refractionpcsx2 (github.com/PCSX2/pcsx2/discussions/5604; their findings, no code). Three of 13 recorded drives change: the C1 race in 127 of 227 pictures, the third course in
+  40 of 65 and the seventh in 41 of 65. The others stay the same picture for picture, and all 13 take the same number of cycles. On the graphics card (NVIDIA, Vulkan) the C1 race and the seventh course change in the same places.
+  One railing, far away on the third course, was striped and is now dark: the game itself puts another picture over the smallest copy of that texture, so a console should read the same. Not compared with one. All released versions have this fault.
+- **Closing the game ends its compilers on Linux and macOS too** (`patches/stop-compilers.patch`, from my engine ps2nr by way of WRC II Extreme). Until now they could go on for a while and slow the computer. On Windows the
+  EXE already did this.
+- A clean-up that was ended by force left a small folder behind; the next start deletes it (from WRC II Extreme, 96eb32c).
+
 ## 2026-12-30 · Changes after 1.0.2
 
 - **Windows: the first start asks where the game's files go, and an installation can be moved** (`packaging/GameFolder.cs`, from my port of The Fast and the Furious, 7339adb,
