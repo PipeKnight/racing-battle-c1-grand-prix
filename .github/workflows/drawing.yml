@@ -1,0 +1,62 @@
+name: Drawing tests without a graphics card
+# After a change to patches/depth-pages.patch: does the speed blur's way of drawing give the same memory in few passes as triangle by triangle?
+# Direct3D 12 on Windows' own software adapter, Vulkan on Mesa's, Metal where the Mac has a card for its programs. No game data, no packages.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, next]
+    paths: [patches/depth-pages.patch, .github/workflows/drawing.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, api: d3d12, need: "--need-card"}
+          - {os: ubuntu-24.04, api: vulkan, need: "--need-card"}
+          - {os: macos-15, api: "", need: ""}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CXX: clang++
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install build tools and a software adapter (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang libsdl2-dev libvulkan1 mesa-vulkan-drivers
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          command -v ninja || brew install ninja
+          brew list sdl2 >/dev/null 2>&1 || brew install sdl2
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix sdl2)" >> "$GITHUB_ENV"
+      - name: Install the player's own build tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -B tests/one_engine_test.py ps2depthpagestest --installer "$env:RUNNER_TEMP\portable.ps1"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tools = "$env:RUNNER_TEMP\rb-tools"
+          $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$env:RUNNER_TEMP\portable.ps1" -Dir $tools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Build the test
+        run: python -B tests/one_engine_test.py ps2depthpagestest --build-only
+      - name: In one go against triangle by triangle, at 1x and above
+        shell: bash
+        env:
+          PS2_GPU_SOFTWARE_ADAPTER: "1"
+          PS2_GPU_BACKEND: ${{ matrix.api }}
+        run: |
+          failed=0
+          for s in 1 2 3; do echo "== ${s}x"; time PS2_SCALE=$s local/one-test/build/ps2depthpagestest ${{ matrix.need }} || failed=1; done
+          exit $failed
