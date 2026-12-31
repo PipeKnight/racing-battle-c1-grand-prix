@@ -8,7 +8,8 @@
   From a saved moment at speed on the C1, 200 pictures long: 76.2 passes a picture instead of 185.1 at 1x, 10 of 10 compared pictures the same; at 4x 130 pictures in a row are the same, with 76.9 passes instead of 170.9.
   `ps2depthpagestest` has five new cases, with alpha tests that let through no depth, only depth, some and all of it: byte for byte the same as triangle by triangle at 1x, 2x and 4x on software Vulkan. With the
   old rule the two cases without depth fail, as they should. Direct3D 12 on WARP, Vulkan on llvmpipe and Metal on GitHub's Mac pass at 1x, 2x and 3x
-  ([run 52997917177](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52997917177)). Not done yet: the race on a graphics card. How many more pictures a second it brings, I have not measured.
+  ([run 52997917177](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52997917177)). On an NVIDIA card with Vulkan at 4x,
+  2,600 pictures of the race: 71.7 passes a picture at speed instead of 167.7, the copies fell from 94,751 to 4,883, and 130 of 130 pictures are the same. Not tried: cards of other makers. How many more pictures a second it brings, I have not measured.
 - **Windows setup: a clearer message when the build tools could not be fetched** (`packaging/Launcher.cs`, found by my port of WRC 3). If the installer reported success but left no folder, the player read an error about
   `tidied.txt`. Nobody has reported it. Compiled on GitHub only with the next packages, not tried yet.
 
