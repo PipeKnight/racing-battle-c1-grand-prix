@@ -5,8 +5,12 @@
 - **The blur at speed no longer ends a drawing pass for any triangle** (`patches/depth-writes.patch`). 1.0.3 still cut about 90 passes a picture there, because the renderer took these triangles for ones that write depth into the buffer
   they read from. They can't: the game's alpha test never passes and then lets only colour through. The renderer now looks at that test and at a depth test that never passes. The session of my engine ps2nr found
   the cause and the rule. In the C1 race on software Vulkan at 1x, 71.5 passes a picture instead of 161, and none ended by depth. The run of the old way broke off at its time limit; the 123 pictures it had drawn are the same.
+  From a saved moment at speed on the C1, 200 pictures long: 76.2 passes a picture instead of 185.1 at 1x, 10 of 10 compared pictures the same; at 4x 130 pictures in a row are the same, with 76.9 passes instead of 170.9.
   `ps2depthpagestest` has five new cases, with alpha tests that let through no depth, only depth, some and all of it: byte for byte the same as triangle by triangle at 1x, 2x and 4x on software Vulkan. With the
-  old rule the two cases without depth fail, as they should. Not done yet: the race at 4x and on a graphics card. How many more pictures a second it brings, I have not measured.
+  old rule the two cases without depth fail, as they should. Direct3D 12 on WARP, Vulkan on llvmpipe and Metal on GitHub's Mac pass at 1x, 2x and 3x
+  ([run 52997917177](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52997917177)). Not done yet: the race on a graphics card. How many more pictures a second it brings, I have not measured.
+- **Windows setup: a clearer message when the build tools could not be fetched** (`packaging/Launcher.cs`, found by my port of WRC 3). If the installer reported success but left no folder, the player read an error about
+  `tidied.txt`. Nobody has reported it. Compiled on GitHub only with the next packages, not tried yet.
 
 ## 2026-12-31 · The finished 1.0.3 files
 
