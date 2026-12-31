@@ -1,8 +1,16 @@
 # Status
 
+## 2026-12-31 · Changes after 1.0.3
+
+- **The blur at speed no longer ends a drawing pass for any triangle** (`patches/depth-writes.patch`). 1.0.3 still cut about 90 passes a picture there, because the renderer took these triangles for ones that write depth into the buffer
+  they read from. They can't: the game's alpha test never passes and then lets only colour through. The renderer now looks at that test and at a depth test that never passes. The session of my engine ps2nr found
+  the cause and the rule. In the C1 race on software Vulkan at 1x, 71.5 passes a picture instead of 161, and none ended by depth. The run of the old way broke off at its time limit; the 123 pictures it had drawn are the same.
+  `ps2depthpagestest` has five new cases, with alpha tests that let through no depth, only depth, some and all of it: byte for byte the same as triangle by triangle at 1x, 2x and 4x on software Vulkan. With the
+  old rule the two cases without depth fail, as they should. Not done yet: the race at 4x and on a graphics card. How many more pictures a second it brings, I have not measured.
+
 ## 2026-12-31 · The finished 1.0.3 files
 
-From 5651024 ([run 52949248800](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52949248800)). The checksums are right and `provenance.jsonl` names exactly the six files. Everything that differs from 1.0.2 is a file
+[Released](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/tag/v1.0.3) from 5651024 ([run 52949248800](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52949248800)). The checksums are right and `provenance.jsonl` names exactly the six files. Everything that differs from 1.0.2 is a file
 that a commit or an engine patch changed. The icon is there on every platform.
 
 - **Windows EXE under Wine:** accepts the real disc and refuses another game's. Update over 1.0.2 in `%LOCALAPPDATA%`, second start, move to another drive, start there, a compiler that still works after the clean-up, and a

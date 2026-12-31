@@ -1,11 +1,11 @@
 name: Drawing tests without a graphics card
-# After a change to patches/depth-pages.patch: does the speed blur's way of drawing give the same memory in few passes as triangle by triangle?
+# After a change to patches/depth-pages.patch or depth-writes.patch: does the speed blur's way of drawing give the same memory in few passes as triangle by triangle?
 # Direct3D 12 on Windows' own software adapter, Vulkan on Mesa's, Metal where the Mac has a card for its programs. No game data, no packages.
 on:
   workflow_dispatch:
   push:
     branches: [main, next]
-    paths: [patches/depth-pages.patch, .github/workflows/drawing.yml]
+    paths: [patches/depth-pages.patch, patches/depth-writes.patch, .github/workflows/drawing.yml]
 
 permissions:
   contents: read

@@ -1,0 +1,112 @@
+A shape whose alpha test never lets depth through no longer counts as one that writes depth
+
+The renderer looked only at the depth mask (ZMSK). Racing Battle: C1 Grand Prix leaves the mask off for the triangles of its blur at speed, but sets an alpha
+test that never passes and then lets only colour through (ATE 1, ATST 0, AFAIL 1), so they write none. Each of them still ended a batch, because its texture
+lies in the depth buffer. The same holds when the depth test never passes (ZTST 0). For every game; PS2_DEPTH_WRITES=0 looks at the mask alone as before.
+The cause and the rule were found by the session of my engine ps2nr (setup_writes there, MIT). Needs depth-pages.patch, whose test gets the new cases:
+the alpha test lets no depth, only depth, some depth and all depth through. No game data.
+
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+index 0b46dc4..85110b8 100644
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -2979,6 +2979,18 @@ void drop_stream() {
+ 
+ void look_at_depth(Batch &b);
+ 
++// Can a shape with this setup write depth at all? The mask alone does not say so: with an alpha test that never passes and lets only colour through when it fails
++// (ATST 0, AFAIL 1) no pixel's depth is written although the mask is off. Racing Battle: C1 Grand Prix draws its blur at speed like that. PS2_DEPTH_WRITES=0 looks at the mask only.
++bool writes_depth(const std::uint32_t *setup, std::uint32_t flags) {
++    if (!(flags & 512u) || (flags & 32u)) return false;
++    static const bool mask_only = os::env("PS2_DEPTH_WRITES") == "0";
++    if (mask_only) return true;
++    const std::uint32_t atst = setup[7] & 7u, afail = setup[7] >> 4 & 3u, ztst = setup[7] >> 8 & 3u;
++    if (ztst == 0) return false;                      // the depth test never passes
++    if (!(flags & 64u) || atst != 0) return true;     // no alpha test, or some pixels can pass it
++    return afail == 2;                                // none passes: only "depth only" still writes it
++}
++
+ void reset_batch() {
+     drop_stream();
+     Batch &b = g_batch;
+@@ -5971,7 +5983,7 @@ namespace {
+         b.rx1 = -2;
+     }
+     b.zte = b.zte || zte;
+-    b.zwrite = b.zwrite || (zte && !(flags & 32u));
++    b.zwrite = b.zwrite || writes_depth(setup, flags);
+     const std::size_t setups = b.setups.size() / kSetupWords;
+     std::uint32_t setup_index;
+     const bool same_setup = setups && b.setup_serial == cache.serial;
+@@ -6272,7 +6284,7 @@ bool draw_strip(const State &st, const prim_setup::Strip &strip) {
+             last.frame = region(setup[1], setup[2], setup[3], minx, miny, maxx, maxy);
+             last.depth = region(setup[5], setup[2], setup[6], minx, miny, maxx, maxy);
+         }
+-        const bool zwrite = (open && b.zwrite) || ((flags & 512u) && !(flags & 32u));
++        const bool zwrite = (open && b.zwrite) || writes_depth(setup, flags);
+         const Range &tex = cache.tex;
+         if (tex.overlaps(last.frame.lo, last.frame.hi) || (zwrite && tex.overlaps(last.depth.lo, last.depth.hi))) return false;
+         // Upscaled, a shape that reads what the GS drew itself carries kUpscaledSource; whether it does is draw()'s to say.
+diff --git a/tests/depth_pages.cpp b/tests/depth_pages.cpp
+index cfe9649..a6939b4 100644
+--- a/tests/depth_pages.cpp
++++ b/tests/depth_pages.cpp
+@@ -26,6 +26,8 @@ struct Scene {
+     std::uint32_t tbp, tbw, tpsm, zpsm;  // the depth buffer is at block 4480, ten pages wide, below a picture of 640 x 448
+     bool apart;                          // shapes only where their depth is apart from the texture
+     std::uint32_t most;                  // batches there may be; 0: only the pictures count
++    std::uint64_t test = 1ull << 16 | (2ull << 17);  // TEST: depth greater or equal, no alpha test
++    bool dry = false;                    // no pixel can write depth, so no shape has to be cut off (writes_depth in gpu.cpp)
+ };
+ 
+ struct Shape {
+@@ -40,8 +42,8 @@ State state_of(const Scene &c) {
+     x.frame = std::uint64_t{10} << 16;
+     x.zbuf = 4480 / 32 | (std::uint64_t{c.zpsm & 0xFu} << 24);
+     x.scissor = 639ull << 16 | (447ull << 48);
+-    x.test = 1ull << 16 | (2ull << 17);  // depth: greater or equal
+-    x.tex0 = c.tbp | (std::uint64_t{c.tbw} << 14) | (std::uint64_t{c.tpsm} << 20) | (std::uint64_t{8} << 26) | (std::uint64_t{7} << 30) | (std::uint64_t{1} << 34) | (std::uint64_t{1} << 35);
++    x.test = c.test;
++    x.tex0 = c.tbp | (std::uint64_t{c.tbw} << 14) | (std::uint64_t{c.tpsm} << 20) | (std::uint64_t{8} << 26) | (std::uint64_t{7} << 30) | (std::uint64_t{1} << 35);  // the alpha is that of the vertices
+     x.tex1 = 0x60;  // bilinear, one level
+     x.clamp = 5;
+     return s;
+@@ -60,7 +62,8 @@ std::vector<Shape> shapes_of(const Scene &c, int count) {
+             v.u = (u0 + rnd(58)) * 16;
+             v.v = (v0 + rnd(50)) * 16;
+             v.q = 1.0f;
+-            v.r = v.g = v.b = v.a = 128;
++            v.r = v.g = v.b = 128;
++            v.a = static_cast<std::uint8_t>(rnd(256));
+         }
+         out.push_back(t);
+     }
+@@ -116,6 +119,12 @@ int main(int argc, char **argv) {
+         {"texture that begins inside a page", 4491, 10, PSMCT32, PSMZ32, false, 0},
+         {"texture in 16 bits, depth in 32", 4480, 10, PSMCT16, PSMZ32, false, 0},
+         {"texture in 8 bits, depth in 32", 4512, 4, PSMT8, PSMZ32, false, 0},
++        // ATE is bit 0, ATST bits 1 to 3, AREF 4 to 11, AFAIL 12 and 13
++        {"alpha test never passes, then colour only", 4480, 10, PSMCT32, PSMZ32, false, 1, 1ull << 16 | (2ull << 17) | 1 | (1ull << 12), true},
++        {"alpha test never passes, then colour without alpha", 4480, 10, PSMCT32, PSMZ32, false, 1, 1ull << 16 | (2ull << 17) | 1 | (3ull << 12), true},
++        {"alpha test never passes, then depth only", 4480, 10, PSMCT32, PSMZ32, false, 0, 1ull << 16 | (2ull << 17) | 1 | (2ull << 12)},
++        {"alpha test passes here and there, else colour only", 4480, 10, PSMCT32, PSMZ32, false, 0, 1ull << 16 | (2ull << 17) | 1 | (5ull << 1) | (0x80ull << 4) | (1ull << 12)},
++        {"alpha test always passes", 4480, 10, PSMCT32, PSMZ32, false, 0, 1ull << 16 | (2ull << 17) | 1 | (1ull << 1) | (1ull << 12)},
+     };
+     int failed = 0, control = 0;
+     for (const Scene &c : scenes) {
+@@ -129,12 +138,12 @@ int main(int argc, char **argv) {
+             std::memcpy(before.data(), start.data(), kMemorySize);
+             return differ(right, before);
+         }();
+-        const bool ok = !old_way && !new_way && now <= rough && (!c.most || now <= c.most) && drawn > 1000 && one >= shapes.size() / 2 && (!c.apart || !never);
+-        if (!c.apart) control += never ? 1 : 0;
++        const bool ok = !old_way && !new_way && now <= rough && (!c.most || now <= c.most) && drawn > 1000 && one >= shapes.size() / 2 && (!(c.apart || c.dry) || !never);
++        if (!c.apart && !c.dry) control += never ? 1 : 0;
+         failed += ok ? 0 : 1;
+         std::printf("%s %-52s %d words drawn; batches: shape by shape %llu, ranges %llu, pages %llu; wrong words: ranges %d, pages %d, never cut %d\n", ok ? "ok  " : "FAIL", c.name, drawn, one, rough, now, old_way, new_way, never);
+     }
+-    if (control < 3) {
++    if (control < 8) {
+         std::printf("FAIL the control: never cutting has to draw wrong pictures, it did in %d scenes\n", control);
+         ++failed;
+     }
