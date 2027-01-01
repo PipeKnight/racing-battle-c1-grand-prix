@@ -6,7 +6,8 @@ Started without options, the Windows program now shows one window instead of the
 switched off; `--settings` or Ctrl held at the start brings it back. An image that is not there or is another game is named in the window, which stays open. Starts with options, RecompLauncher's among them, do not show it.
 
 `packaging/StartWindow.cs` and its tests come from my port of WRC II Extreme (e14a55c), where they pass on Windows. Changed here: the choice of a file also shows `.bin` images. There is no entry for 16:9: the port draws 4:3 only. `tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
-**Not tried yet:** the window in this game's program. The Windows job of the next package run is its first build and test.
+The Windows job builds this game's program and passes all of it, with a picture of the window
+([run 53193406578](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/53193406578), ebaf3d6). Nobody has used it on a real PC, and not with the real disc.
 
 **F1 has a page "Display settings"** (`patches/f1-display-settings.patch`, from my Battle Gear 3 port, 88f03f4) in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. The choices are kept in `keys.ini`
 and count at once; without a choice nothing changes. Only the place of its test in `CMakeLists.txt` is different here. `ps2displaysettingstest` checks the rules without a window. Not tried in this game's window yet.
@@ -17,14 +18,14 @@ was measured in that other game. Not tried with this one, where the setup prepar
 
 Open before 1.0.4 can go out, all with the real disc and the finished packages of one commit:
 
-- [ ] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at.
+- [x] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at (ebaf3d6; once more for the final commit).
 - [ ] The Windows EXE itself accepts the disc through the start window, refuses another game's, sets the game up, and the chosen settings arrive: full screen, 2x, VSync, trigger layout, graphics interface.
 - [ ] The update from the finished 1.0.3, on Windows and Linux: folder, memory card, keys, quick saves and quick save pictures stay, the setup runs once more, and no file of 1.0.3 is left over.
-- [ ] The final disc reader with the game: first film with a slowed disk, start with the demo, recorded C1 race. Same pictures, sound and cycles as without it. It has passed only its test without a game.
+- [x] The final disc reader with the game: first film with a slowed disk, start with the demo, recorded C1 race. Same pictures, sound and cycles as without it (ebaf3d6, built from the source on Linux).
 - [ ] The display settings in F1, each tried in the game's window and kept after a restart.
-- [ ] The setup itself, from the disc to the first picture, with the new rule for slow computers.
+- [ ] The setup itself, from the disc to the first picture, from the finished packages. From the source on Linux it works, in two parts and without a graphics card: 162 vector programs ready, 79 MB left (ebaf3d6).
 - [ ] Recorded drives with the finished setup: C1 race, Suzuka, drift battle, the same pictures as 1.0.3.
-- [ ] The engine's start program compiled with all patches: the build machines compile it only without a game.
+- [x] The engine's start program compiled with all patches, on GitHub's three systems and with the game on Linux (ebaf3d6).
 
 ## 2026-12-31 · Changes after 1.0.3
 
@@ -38,17 +39,20 @@ Open before 1.0.4 can go out, all with the real disc and the finished packages o
   2,600 pictures of the race: 71.7 passes a picture at speed instead of 167.7, the copies fell from 94,751 to 4,883, and 130 of 130 pictures are the same. Not tried: cards of other makers. How many more pictures a second it brings, I have not measured.
 - **A slow disk stops the picture and the sound far less often** (`patches/disc-beside.patch`, on top of `slow-second-parts.patch`; the final form from ps2nr, the engine that my ports are going to share, at `dfd8b2b`; after a report on Tokyo Xtreme Racer Zero). The disc image was
   read on the game's own thread, so a hard disk that had to wake up froze everything. Now a thread of its own reads. Where the game reads on in a row it stays ahead by as much as the row is long already, 4 MB at most, in four places side by side. If something is still missing, the game waits as before, so it
-  always sees the same. **This form has not been played with the real game yet.** The table and the comparisons below are from the form before it, which worked in the same way but for one place at a time. Played in a window, 1,000 pictures of
-  the first film, with a disk made slow:
+  always sees the same. Played in a window, 1,000 pictures of the first film, 16.7 seconds, with a disk made slow. The computer played
+  it seven to twelve times too slowly, so a pause of the disk weighs less there than for a player; the last column says what it is at full speed.
 
-  | Disk | Before | Now |
-  | --- | --- | --- |
-  | 0.4 s at every tenth read | held 28 times, 11.2 s together | never |
-  | 1.5 s at every twentieth read | not played | never |
-  | 0.2 s at every read, slower than the film | not played | held 78 times, 12.6 s together |
+  | Pause of the disk | Reading on the game's thread | Now | At full speed about |
+  | --- | --- | --- | --- |
+  | 0.4 s at every tenth read | held 28 times, 11.4 s together | never | 0.04 s |
+  | 4 s at every fortieth read | not played | never longer than 0.05 s | 0.6 s |
+  | 20 s, twice in the film | not played | never | 3 s |
+  | 4.8 s at every tenth read, slower than the film | not played | held 14 times, 16.4 s of the 139 s that the disk slept | 0.5 s |
+  | 18 s at every twentieth read, slower than the film | not played | held 14 times, 92 s of the 270 s that the disk slept | 1.5 s |
 
-  In all of them the pictures (48 compared), their sound and the number of cycles are those of an undisturbed run. The same holds with a quick disk, over the start with the demo and the C1 race (49 pictures). The busy computer played the film at
-  a third of its speed or less, which gives the disk more time than a player's has. A disk that stops at a read in a new place, or for longer than the lead, still holds the picture. Up to frame 9,000 the C1 race reads nothing from the disc.
+  So a disk that wakes up or stops now and then is no longer felt in a film, as long as the pause is shorter than the lead of about three seconds. A disk that is slower than the film itself still makes it stop. In all of these runs the pictures
+  (48 compared), their sound and the number of cycles are those of an undisturbed run. The same holds with a quick disk over the start with the demo and the recorded C1 race (30 and 19 pictures). A read in a new place still has to wait. Up to
+  frame 9,000 the C1 race reads nothing from the disc.
   An earlier form of mine let the game go on without its data: then sound and picture of the film drifted up to 29 pictures apart, and in two of my other ports the film hung. `ps2discbesidetest` checks the thread and the
   game's disc calls without game data, also as on a busy computer, and that the program can end in the middle of a read.
   Nobody has reported it for this game. Not tried: a real hard disk that sleeps, the whole game on Windows or macOS.
