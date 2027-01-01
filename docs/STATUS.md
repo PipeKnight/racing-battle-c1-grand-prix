@@ -10,9 +10,10 @@
   old rule the two cases without depth fail, as they should. Direct3D 12 on WARP, Vulkan on llvmpipe and Metal on GitHub's Mac pass at 1x, 2x and 3x
   ([run 52997917177](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52997917177)). On an NVIDIA card with Vulkan at 4x,
   2,600 pictures of the race: 71.7 passes a picture at speed instead of 167.7, the copies fell from 94,751 to 4,883, and 130 of 130 pictures are the same. Not tried: cards of other makers. How many more pictures a second it brings, I have not measured.
-- **A slow disk stops the picture and the sound far less often** (`patches/disc-beside.patch`, on top of `slow-second-parts.patch`; from my ports of Rumble Racing and Kaido Battle 2, after a report on Tokyo Xtreme Racer Zero). The disc image was
-  read on the game's own thread, so a hard disk that had to wake up froze everything. Now a thread of its own reads, and stays 4 MB ahead where the game reads on in a row. If something is still missing, the game waits as before, so it
-  always sees the same. Played in a window, 1,000 pictures of the first film, with a disk made slow:
+- **A slow disk stops the picture and the sound far less often** (`patches/disc-beside.patch`, on top of `slow-second-parts.patch`; the final form from ps2nr, the engine that my ports are going to share, at `dfd8b2b`; after a report on Tokyo Xtreme Racer Zero). The disc image was
+  read on the game's own thread, so a hard disk that had to wake up froze everything. Now a thread of its own reads. Where the game reads on in a row it stays ahead by as much as the row is long already, 4 MB at most, in four places side by side. If something is still missing, the game waits as before, so it
+  always sees the same. **This form has not been played with the real game yet.** The table and the comparisons below are from the form before it, which worked in the same way but for one place at a time. Played in a window, 1,000 pictures of
+  the first film, with a disk made slow:
 
   | Disk | Before | Now |
   | --- | --- | --- |
@@ -22,7 +23,8 @@
 
   In all of them the pictures (48 compared), their sound and the number of cycles are those of an undisturbed run. The same holds with a quick disk, over the start with the demo and the C1 race (49 pictures). The busy computer played the film at
   a third of its speed or less, which gives the disk more time than a player's has. A disk that stops at a read in a new place, or for longer than the lead, still holds the picture. Up to frame 9,000 the C1 race reads nothing from the disc.
-  An earlier form of mine let the game go on without its data: then sound and picture of the film drifted up to 29 pictures apart, and in two of my other ports the film hung. `ps2discbesidetest` checks the thread without game data.
+  An earlier form of mine let the game go on without its data: then sound and picture of the film drifted up to 29 pictures apart, and in two of my other ports the film hung. `ps2discbesidetest` checks the thread and the
+  game's disc calls without game data, also as on a busy computer, and that the program can end in the middle of a read.
   Nobody has reported it for this game. Not tried: a real hard disk that sleeps, the whole game on Windows or macOS.
 - **The log says what a slow second waited for** (`patches/slow-second-parts.patch`): the screen, the graphics card, the drawing thread, the disc or the window system, and the longest pause between two pictures.
 - **Vector programs, checked because of the same report:** the port accepts one edition, and the setup prepares all 162 programs of it. In five recorded drives (power-on with the demo, C1, Suzuka, the fifth course, the drift battle) not one was

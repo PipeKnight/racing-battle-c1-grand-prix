@@ -62,4 +62,10 @@ jobs:
           exit $failed
       - name: The disc read beside the game, and the log line of a slow second
         if: always()
-        run: python -B tests/one_engine_test.py ps2discbesidetest ps2secondpartstest
+        shell: bash
+        run: |
+          failed=0
+          python -B tests/one_engine_test.py ps2discbesidetest ps2secondpartstest || failed=1
+          echo "== ps2discbesidetest, as on a busy computer"
+          local/one-test/build/ps2discbesidetest late || failed=1
+          exit $failed
