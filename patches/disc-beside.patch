@@ -1,0 +1,399 @@
+The disc image is read beside the game when somebody plays (PS2_DISC_BESIDE)
+
+By PipeKnight, written in the session for Tokyo Xtreme Racer Zero. A read of the disc image ran on the game's own thread: as long as the system did not deliver,
+the picture and the sound stood still. A hard disk that slept needs seconds. A thread of its own now reads what the game asked for, and the request is answered
+when the bytes are there, as the browser build does (disc::ready). Games know slow reads, the console's drive is slow. Reads that nobody announced still wait.
+
+Changed for Racing Battle: C1 Grand Prix: the first version stayed off while the controls were recorded, and every ordinary window run records them, so it would
+never have helped a player. It is on in every window run now, except for a repeat (--replay) and a recording asked for with --record. And a read that is a moment
+behind the game is waited for, up to 20 ms and once for each request: with a quick disk the game then runs exactly as before, to the cycle, and the recording
+repeats. The log names the first read that came later than that, and every one over 100 ms. PS2_DISC_BESIDE=0 switches it off, 1 on, also without a window.
+
+Needs slow-second-parts.patch. Test: ps2discbesidetest (a made-up slow disk, no game data).
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2bf30cf..769c863 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -143,6 +143,10 @@ if(NOT EMSCRIPTEN)
+     add_executable(ps2secondpartstest EXCLUDE_FROM_ALL tests/second_parts.cpp)
+     target_include_directories(ps2secondpartstest PRIVATE runtime/include)
+     target_link_libraries(ps2secondpartstest PRIVATE Threads::Threads)
++    # the disc image read beside the game, PS2_DISC_BESIDE=1 (no game data): cmake --build build --target ps2discbesidetest
++    add_executable(ps2discbesidetest EXCLUDE_FROM_ALL tests/disc_beside.cpp)
++    target_include_directories(ps2discbesidetest PRIVATE runtime/src)
++    target_link_libraries(ps2discbesidetest PRIVATE Threads::Threads)
+     # Rewritten EE instructions after FlushCache/iFlushCache, no game needed.
+     add_executable(ps2icachetest EXCLUDE_FROM_ALL tests/ee_icache.cpp)
+     target_link_libraries(ps2icachetest PRIVATE ps2runtime)
+diff --git a/host/main.cpp b/host/main.cpp
+index f084f42..cb77640 100644
+--- a/host/main.cpp
++++ b/host/main.cpp
+@@ -903,6 +903,11 @@ int main(int argc, char **argv) {
+         ps2::g_options.frame_capture_frames.end());
+ 
+     std::string program_location = program;
++    // Somebody plays: the disc image is read beside the game (runtime/src/disc_beside.hpp). PS2_DISC_BESIDE=0 switches it off. Every window run records the
++    // controls by itself, and that recording still repeats exactly as long as no read came late; the log names the first one. A repeat, and a recording
++    // that was asked for with --record, read as before.
++    if (window && ps2::os::env("PS2_DISC_BESIDE").empty() && ps2::g_options.replay_path.empty() && ps2::g_options.record_path.empty())
++        ps2::os::set_env("PS2_DISC_BESIDE", "1");
+     if (from_disc) {
+         if (ps2::g_options.disc_path.empty()) return usage();
+         if (!ps2::disc::open(ps2::g_options.disc_path)) {
+diff --git a/runtime/src/disc.cpp b/runtime/src/disc.cpp
+index 35a13b3..fc52327 100644
+--- a/runtime/src/disc.cpp
++++ b/runtime/src/disc.cpp
+@@ -3,6 +3,8 @@
+ #include "ps2/hitch.hpp"
+ #include "ps2/os.hpp"
+ #include "ps2/second_parts.hpp"
++#include "ps2/system.hpp"
++#include "disc_beside.hpp"
+ #include "disc_folder.hpp"
+ #include "load_stats.hpp"
+ 
+@@ -11,6 +13,7 @@
+ #include <cstdio>
+ #include <cstring>
+ #include <map>
++#include <memory>
+ #include <set>
+ #include <string_view>
+ 
+@@ -21,6 +24,9 @@ namespace {
+ std::FILE *g_file = nullptr;
+ Reader g_reader;
+ Probe g_probe;
++std::unique_ptr<Beside> g_beside;  // PS2_DISC_BESIDE=1; after g_reader, so that it ends first
++
++std::size_t from_image(std::uint64_t offset, void *out, std::size_t bytes) { return g_beside ? g_beside->read(offset, out, bytes) : g_reader(offset, out, bytes); }
+ std::uint64_t g_size = 0;
+ std::uint32_t g_layer1 = 0;
+ std::map<std::string, Entry> g_index;
+@@ -150,6 +156,7 @@ bool open(const std::string &path) {
+ 
+ bool open(const std::string &name, std::uint64_t size, Reader reader, Probe probe) {
+     g_reader = std::move(reader);
++    g_beside.reset();  // it has the old reader and must be done before the old image is closed
+     g_probe = std::move(probe);
+     g_size = size;
+     g_layer1 = 0;  // a second image without a second layer must not keep the first one's
+@@ -174,6 +181,10 @@ bool open(const std::string &name, std::uint64_t size, Reader reader, Probe prob
+                  static_cast<unsigned long long>(g_size / kSector), g_layer1);
+     g_indexed = true;
+     if (!os::env("PS2_DISC_CHECK").empty()) self_check();
++    if (!g_probe && os::env("PS2_DISC_BESIDE") == "1") {
++        g_beside = std::make_unique<Beside>(g_reader);
++        std::fprintf(stderr, "[disc] the image is read beside the game (PS2_DISC_BESIDE=1)\n");
++    }
+     return true;
+ }
+ 
+@@ -188,7 +199,7 @@ bool read(std::uint32_t sector, std::uint32_t count, void *out) {
+     std::size_t got;
+     {
+         const second::Timer reading(second::disc);
+-        got = g_reader(static_cast<std::uint64_t>(sector) * kSector, out, want);
++        got = from_image(static_cast<std::uint64_t>(sector) * kSector, out, want);
+     }
+     if (hitch::on()) {  // PS2_HITCH_LOG=<ms>: a disc read that held the game up (one third of the limit, since a frame has other work too)
+         const double ms = hitch::ms_since(started);
+@@ -235,7 +246,24 @@ void self_check() {
+ }
+ 
+ bool ready(std::uint32_t sector, std::uint32_t count) {
+-    return !g_probe || g_probe(static_cast<std::uint64_t>(sector) * kSector, static_cast<std::size_t>(count) * kSector);
++    const std::uint64_t offset = static_cast<std::uint64_t>(sector) * kSector;
++    const std::size_t bytes = static_cast<std::size_t>(count) * kSector;
++    if (g_beside) {
++        bool there;
++        {
++            const second::Timer waiting(second::disc);  // up to 20 ms, once for each request
++            there = g_beside->ready(offset, bytes);
++        }
++        // The game went on meanwhile, it only got its data later than from the console's drive. A recording of the controls repeats exactly up to here.
++        static int lines = 0;
++        if (const double ms = g_beside->late(); ms > 0.0 && (!lines || ms >= 100.0) && lines < 200) {
++            std::fprintf(stderr, "[disc] frame %llu: %u sectors at sector %u came after %.0f ms, later than from the console's drive%s\n", static_cast<unsigned long long>(frames_run()),
++                         count, sector, ms, lines ? "" : " (the first late read: a repeat of this recording can differ from here)");
++            ++lines;
++        }
++        return there;
++    }
++    return !g_probe || g_probe(offset, bytes);
+ }
+ 
+ namespace {
+@@ -280,7 +308,7 @@ bool read_boot_file(const std::string &path, std::size_t limit, std::vector<std:
+     }
+     out.resize(entry->size);
+     // Boot is host I/O. Guest read() pads short sector reads with zeroes; here every file byte must be present.
+-    if (g_reader(offset, out.data(), out.size()) != out.size()) {
++    if (from_image(offset, out.data(), out.size()) != out.size()) {
+         out.clear();
+         why = path + ": short read from the disc image";
+         return false;
+diff --git a/runtime/src/disc_beside.hpp b/runtime/src/disc_beside.hpp
+new file mode 100644
+index 0000000..09700cb
+--- /dev/null
++++ b/runtime/src/disc_beside.hpp
+@@ -0,0 +1,151 @@
++#pragma once
++// PS2_DISC_BESIDE=1: the disc image is read beside the game. Without it a read runs on the game's own thread, and the picture and the sound stand still
++// until the system delivers: a hard disk that slept needs seconds, a virus scanner or a network folder can take long as well. The console's drive
++// is slow, so every game keeps running while it waits for a read. With the setting the read starts when the game asks for it, and the game's request is
++// answered when the bytes are there (disc::ready, made for the browser build). What nobody asked for beforehand is read at once, as before.
++//
++// As long as the bytes are there when the console's drive would have had them, the game runs exactly as without the setting. A read that comes later answers
++// later, so from there on a recorded drive or a test does not repeat exactly (late()). That is why it is off by default.
++#include <algorithm>
++#include <chrono>
++#include <condition_variable>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++#include <functional>
++#include <list>
++#include <mutex>
++#include <thread>
++#include <utility>
++#include <vector>
++
++namespace ps2::disc {
++
++class Beside {
++public:
++    using Read = std::function<std::size_t(std::uint64_t offset, void *out, std::size_t size)>;
++
++    explicit Beside(Read read) : read_(std::move(read)), thread_([this] { work(); }) {}
++    Beside(const Beside &) = delete;
++    Beside &operator=(const Beside &) = delete;
++    ~Beside() {
++        {
++            const std::lock_guard lock(mutex_);
++            stopping_ = true;
++        }
++        wake_.notify_one();
++        thread_.join();
++    }
++
++    // Whether these bytes are there. The first question starts the read. The second one comes when the console's drive would have them: it waits up to kGrace,
++    // once for each request. The game often gets there before a quick disk does, because it computes a picture faster than it is shown; without the short wait
++    // nearly every run would leave the path of the one before it.
++    bool ready(std::uint64_t offset, std::size_t size) {
++        if (!size) return true;
++        std::unique_lock lock(mutex_);
++        if (const auto job = find(offset, size); job != jobs_.end()) {
++            // nobody but this thread removes a request, so it is still there after the wait
++            if (job->state != State::done && !job->late) there_.wait_for(lock, kGrace, [&] { return job->state == State::done; });
++            if (job->state != State::done) {
++                job->late = true;
++                return false;
++            }
++            if (job->late) late_ms_ = std::chrono::duration<double, std::milli>(job->end - job->begin).count();
++            job->late = false;
++            return true;
++        }
++        // Requests that the game gave up are dropped. The one that is being read stays.
++        if (jobs_.size() >= kJobs) {
++            const auto old = std::find_if(jobs_.begin(), jobs_.end(), [](const Job &j) { return j.state != State::reading; });
++            if (old != jobs_.end()) jobs_.erase(old);
++        }
++        jobs_.push_back({offset, size, 0, State::waiting, {}, Clock::now(), {}, false});
++        wake_.notify_one();
++        return false;
++    }
++
++    // How long the request took that ready() has just answered, if the game asked for it more than once before it was there; otherwise 0.
++    double late() {
++        const std::lock_guard lock(mutex_);
++        return std::exchange(late_ms_, 0.0);
++    }
++
++    // The bytes, from a finished request or else from the image. Only one thread reads the image at a time.
++    std::size_t read(std::uint64_t offset, void *out, std::size_t size) {
++        if (take(offset, out, size)) return size;
++        const std::lock_guard reading(image_);
++        if (take(offset, out, size)) return size;  // it was just being read
++        {
++            const std::lock_guard lock(mutex_);
++            if (const auto job = find(offset, size); job != jobs_.end() && job->state != State::reading) jobs_.erase(job);  // not begun, or failed
++        }
++        return read_(offset, out, size);
++    }
++
++private:
++    using Clock = std::chrono::steady_clock;
++    enum class State { waiting, reading, done };
++    struct Job {
++        std::uint64_t offset;
++        std::size_t size, got;
++        State state;
++        std::vector<std::uint8_t> data;
++        Clock::time_point begin, end;
++        bool late;  // the game came back for it before it was there
++    };
++    static constexpr std::size_t kJobs = 8;
++    static constexpr std::chrono::milliseconds kGrace{20};
++
++    std::list<Job>::iterator find(std::uint64_t offset, std::size_t size) {
++        return std::find_if(jobs_.begin(), jobs_.end(), [&](const Job &j) { return j.offset <= offset && offset + size <= j.offset + j.size; });
++    }
++
++    bool take(std::uint64_t offset, void *out, std::size_t size) {
++        const std::lock_guard lock(mutex_);
++        const auto job = find(offset, size);
++        if (job == jobs_.end() || job->state != State::done) return false;
++        const auto at = static_cast<std::size_t>(offset - job->offset);
++        if (at + size > job->got) return false;  // a read that came back short is tried again in the old way, which also reports it
++        std::memcpy(out, job->data.data() + at, size);
++        if (at + size == job->size) jobs_.erase(job);
++        return true;
++    }
++
++    void work() {
++        std::unique_lock lock(mutex_);
++        for (;;) {
++            const auto next = [this] { return std::find_if(jobs_.begin(), jobs_.end(), [](const Job &j) { return j.state == State::waiting; }); };
++            wake_.wait(lock, [&] { return stopping_ || next() != jobs_.end(); });
++            if (stopping_) return;
++            // The image first, then the request: read() holds the image while it looks through the requests.
++            lock.unlock();
++            {
++                const std::lock_guard reading(image_);
++                lock.lock();
++                const auto job = next();  // read() may have taken it meanwhile
++                if (job == jobs_.end()) continue;
++                job->state = State::reading;  // from now on nobody else removes it
++                const std::uint64_t offset = job->offset;
++                lock.unlock();
++                std::vector<std::uint8_t> data(job->size);
++                const std::size_t got = read_(offset, data.data(), data.size());
++                lock.lock();
++                job->data = std::move(data);
++                job->got = got;
++                job->end = Clock::now();
++                job->state = State::done;
++            }
++            there_.notify_one();
++        }
++    }
++
++    Read read_;
++    std::mutex mutex_, image_;  // image_ is always taken before mutex_
++    std::condition_variable wake_, there_;
++    std::list<Job> jobs_;
++    bool stopping_ = false;
++    double late_ms_ = 0.0;
++    std::thread thread_;  // last: it uses everything above
++};
++
++}  // namespace ps2::disc
+diff --git a/tests/disc_beside.cpp b/tests/disc_beside.cpp
+new file mode 100644
+index 0000000..52fc9c6
+--- /dev/null
++++ b/tests/disc_beside.cpp
+@@ -0,0 +1,98 @@
++// The disc image read beside the game (runtime/src/disc_beside.hpp), with a made-up slow disk. No window, no game data.
++#include "disc_beside.hpp"
++
++#include <atomic>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++
++namespace {
++using Clock = std::chrono::steady_clock;
++int failed = 0;
++void check(bool ok, const char *what) {
++    std::printf("%s %s\n", ok ? "ok    " : "FAILED", what);
++    failed += !ok;
++}
++double ms(Clock::time_point from) { return std::chrono::duration<double, std::milli>(Clock::now() - from).count(); }
++std::uint8_t byte_at(std::uint64_t offset) { return static_cast<std::uint8_t>(offset * 31 + (offset >> 11)); }
++bool right(const std::vector<std::uint8_t> &data, std::uint64_t offset) {
++    for (std::size_t i = 0; i < data.size(); ++i)
++        if (data[i] != byte_at(offset + i)) return false;
++    return true;
++}
++}
++
++int main() {
++    std::atomic<int> delay{300}, reads{0}, at_once{0}, most{0};
++    std::atomic<bool> broken{false};
++    ps2::disc::Beside disc([&](std::uint64_t offset, void *out, std::size_t size) -> std::size_t {
++        const int now = ++at_once;
++        if (now > most) most = now;
++        ++reads;
++        std::this_thread::sleep_for(std::chrono::milliseconds(delay.load()));
++        const std::size_t got = broken ? size / 2 : size;
++        for (std::size_t i = 0; i < got; ++i) static_cast<std::uint8_t *>(out)[i] = byte_at(offset + i);
++        --at_once;
++        return got;
++    });
++    std::vector<std::uint8_t> data(8192);
++    const auto wait = [&](std::uint64_t offset, std::size_t size) {
++        const auto from = Clock::now();
++        while (!disc.ready(offset, size) && ms(from) < 5000) std::this_thread::sleep_for(std::chrono::milliseconds(1));
++        return ms(from);
++    };
++
++    auto from = Clock::now();
++    const bool first = disc.ready(4096, data.size());
++    check(!first && ms(from) < 100, "the game does not stand still while the disk is slow");
++    check(disc.late() == 0.0, "nothing is late before it is there");
++    const double waited = wait(4096, data.size());
++    const double late = disc.late();
++    check(waited > 100 && waited < 3000, "the request is answered when the bytes are there");
++    check(late >= 290 && disc.late() == 0.0, "a late read says once how long it took");
++    from = Clock::now();
++    check(disc.read(4096, data.data(), data.size()) == data.size() && right(data, 4096) && ms(from) < 100 && reads == 1, "the bytes are right and are not read twice");
++
++    from = Clock::now();
++    check(disc.read(1 << 20, data.data(), data.size()) == data.size() && right(data, 1 << 20) && ms(from) >= 250, "what nobody asked for is read at once");
++
++    delay = 5;
++    disc.ready(3 << 19, data.size());
++    check(disc.ready(3 << 19, data.size()) && disc.late() == 0.0 && disc.read(3 << 19, data.data(), data.size()) == data.size() && right(data, 3 << 19), "a quick disk that is a moment behind the game is waited for");
++    delay = 400;
++    disc.ready(7 << 18, data.size());
++    from = Clock::now();
++    bool early = false;
++    for (int i = 0; i < 20; ++i) early = early || disc.ready(7 << 18, data.size());
++    check(!early && ms(from) >= 19 && ms(from) < 200, "a slow one only once for each request");
++    wait(7 << 18, data.size());
++    disc.late();
++    disc.read(7 << 18, data.data(), data.size());
++
++    delay = 50;
++    disc.ready(1 << 21, 32768);
++    std::this_thread::sleep_for(std::chrono::milliseconds(500));
++    check(disc.ready(1 << 21, 32768) && disc.late() == 0.0, "a read that is there in time is not late");
++    const int before = reads;
++    bool parts = true;
++    for (std::uint64_t offset = 1 << 21; offset < (1 << 21) + 32768; offset += data.size()) parts = parts && disc.read(offset, data.data(), data.size()) == data.size() && right(data, offset);
++    check(parts && reads == before, "a large request serves the small reads in it");
++
++    disc.ready(1 << 22, data.size());
++    std::this_thread::sleep_for(std::chrono::milliseconds(10));
++    check(disc.read(1 << 22, data.data(), data.size()) == data.size() && right(data, 1 << 22) && reads == before + 1, "a read that is under way is waited for, not repeated");
++
++    delay = 1;
++    for (std::uint64_t i = 0; i < 100; ++i) disc.ready((1 << 23) + i * 65536, data.size());
++    check(wait(1 << 24, data.size()) < 3000 && disc.read(1 << 24, data.data(), data.size()) == data.size() && right(data, 1 << 24), "requests that were given up do not block new ones");
++
++    broken = true;
++    wait(1 << 25, data.size());
++    broken = false;
++    check(disc.read(1 << 25, data.data(), data.size()) == data.size() && right(data, 1 << 25), "a read that came back short is tried again");
++    broken = true;
++    wait(1 << 26, data.size());
++    check(disc.read(1 << 26, data.data(), data.size()) == data.size() / 2, "and is short if it stays short");
++    check(most == 1, "the image is read by one thread at a time");
++    return failed ? EXIT_FAILURE : EXIT_SUCCESS;
++}

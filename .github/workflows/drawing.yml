@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, next]
-    paths: [patches/depth-pages.patch, patches/depth-writes.patch, .github/workflows/drawing.yml]
+    paths: [patches/depth-pages.patch, patches/depth-writes.patch, patches/slow-second-parts.patch, patches/disc-beside.patch, .github/workflows/drawing.yml]
 
 permissions:
   contents: read
@@ -60,3 +60,6 @@ jobs:
           failed=0
           for s in 1 2 3; do echo "== ${s}x"; time PS2_SCALE=$s local/one-test/build/ps2depthpagestest ${{ matrix.need }} || failed=1; done
           exit $failed
+      - name: The disc read beside the game, and the log line of a slow second
+        if: always()
+        run: python -B tests/one_engine_test.py ps2discbesidetest ps2secondpartstest

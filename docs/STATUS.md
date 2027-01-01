@@ -10,6 +10,14 @@
   old rule the two cases without depth fail, as they should. Direct3D 12 on WARP, Vulkan on llvmpipe and Metal on GitHub's Mac pass at 1x, 2x and 3x
   ([run 52997917177](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/52997917177)). On an NVIDIA card with Vulkan at 4x,
   2,600 pictures of the race: 71.7 passes a picture at speed instead of 167.7, the copies fell from 94,751 to 4,883, and 130 of 130 pictures are the same. Not tried: cards of other makers. How many more pictures a second it brings, I have not measured.
+- **A slow disk no longer stops the picture and the sound** (`patches/disc-beside.patch`, on top of `slow-second-parts.patch`, both from a report on my port of Tokyo Xtreme Racer Zero). The disc image was read on the game's own
+  thread, so a hard disk that had to wake up froze everything. Now a thread of its own reads, and the game goes on and gets its data later, as from a slow drive on the console. Played by the test program with a disk that needs 200 ms for
+  every read: the start of the game stood still 334 times before and once now, for 28 ms. In a window with 700 ms: 11 pauses over 0.6 s before, none now. The intro film falls behind on a disk that slow. In the C1 race, up to frame 9,000, the game
+  reads nothing from the disc. With a quick disk nothing changes: 49 of 49 pictures, the sound and the number of cycles are the same, over the start with the demo and over the C1 race. `ps2discbesidetest` checks it without game data.
+  Nobody has reported it for this game. Not tried: a real slow hard disk, the whole game on Windows or macOS, a saved moment loaded while a read is late.
+- **The log says what a slow second waited for** (`patches/slow-second-parts.patch`): the screen, the graphics card, the drawing thread, the disc or the window system, and the longest pause between two pictures.
+- **Vector programs, checked because of the same report:** the port accepts one edition, and the setup prepares all 162 programs of it. In five recorded drives (power-on with the demo, C1, Suzuka, the fifth course, the drift battle) not one was
+  compiled later.
 - **Windows setup: a clearer message when the build tools could not be fetched** (`packaging/Launcher.cs`, found by my port of WRC 3). If the installer reported success but left no folder, the player read an error about
   `tidied.txt`. Nobody has reported it. Compiled on GitHub only with the next packages, not tried yet.
 
