@@ -9,6 +9,10 @@ switched off; `--settings` or Ctrl held at the start brings it back. An image th
 this game has no VSync. There is no entry for 16:9: the port draws 4:3 only. `tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
 **Not tried yet:** the window in this game's program. The Windows job of the next package run is its first build and test.
 
+**Auto for the resolution waits for the compiler** (`patches/auto-compiling.patch`, from my TOCA Race Driver 3 port, 61414bf, by way of WRC II Extreme). Programs that are still being compiled run slowly. Auto took that for a slow graphics card, went
+from 2x to 1x and stayed there. Now these pictures do not count, for about a minute at most. `ps2autoscaletest` checks the rule without a game and passes on Linux; the package run builds it on all systems. The limit, 200 slow calls a picture,
+was measured in that other game. Not tried with this one, where the setup prepares all programs, so it should seldom matter.
+
 Open before 1.0.4 can go out, all with the real disc and the finished packages of one commit:
 
 - [ ] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at.

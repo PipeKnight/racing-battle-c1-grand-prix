@@ -124,3 +124,4 @@ depth-pages.patch
 depth-writes.patch
 slow-second-parts.patch
 disc-beside.patch
+auto-compiling.patch

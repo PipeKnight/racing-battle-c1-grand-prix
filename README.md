@@ -92,7 +92,8 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 [patch stack](patches/order.txt) shared with my other PS2 ports. The patches whose names begin with `upstream-` are later changes from
 that project, by exoteric33, ripsnort and Stilgear; each file names its commits. The entry point scan uses
 [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp). Achievements use
-[rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence.
+[rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. That Auto for the resolution waits for the compiler comes from my
+TOCA Race Driver 3 port (61414bf), by way of WRC II Extreme.
 
 How the console finds the smaller copies of a texture was [measured by TellowKrinkle, F0bes and
 refractionpcsx2](https://github.com/PCSX2/pcsx2/discussions/5604); I used their findings, no code.

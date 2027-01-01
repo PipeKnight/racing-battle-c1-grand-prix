@@ -4,6 +4,7 @@
 - **The blur at speed needs less than half the drawing passes of 1.0.3.** In pictures at speed on the C1 about 72 instead of 168, with an NVIDIA card at 4x. The picture stays the same. How many more pictures a second you get depends on your PC, and I have no figure for it.
 - **A slow disk stops the game far less often.** Until now picture and sound stood still while the PC waited for the disc image, for example when a hard disk had to wake up. Now the image is read beside the game and ahead of it. If the disk stays silent for longer, or the game jumps to a new place, it can still wait.
 - **The setup gives slow computers the time they need.** Preparing the vector programs was cut off after an hour, and the rest was then compiled while you drove, with stutter. Now it only stops if nothing moves for an hour.
+- **Auto for the resolution no longer takes compiling for a slow graphics card.** It could drop from 2x to 1x because of that and stay there. Auto is new in the start window; with `--scale auto` it existed before.
 - **Windows: a clear message if the build tools could not be downloaded.** In one case an error about a file called `tidied.txt` appeared instead.
 - **The log says what a slow second waited for:** the screen, the graphics card, the disc or the game itself. That helps me if you report a stutter.
 
