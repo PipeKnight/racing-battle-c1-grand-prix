@@ -35,7 +35,7 @@ gh attestation verify RacingBattle-Windows-x64.exe --repo PipeKnight/racing-batt
 
 ## Playing
 
-Start it and choose your disc image. The first start builds the game, which can take tens of minutes and about 390 MB, on
+Start it and choose your disc image; on Windows a window asks for it and for a few settings. The first start builds the game, which can take tens of minutes and about 390 MB, on
 Windows 2.5 GB for a while. A Linux system without Clang, CMake, Ninja and the SDL2 development files, such
 as SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 GB there, need 4 GB free while they are
 unpacked and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
@@ -50,6 +50,9 @@ takes about 0.5 GB after the setup, because what only the setup needed is delete
   the program. If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\RacingBattleRecomp`. To move it, hold Shift
   while you start the program, or start it with `--move`. A small file `RacingBattleRecomp.txt` in `%LOCALAPPDATA%` only notes the folder,
   so that a newer program finds it. `--where` lists where everything is.
+- **Windows, from 1.0.4 on:** the start window has the disc image, full screen, the resolution, VSync, the kind of controls and the graphics
+  interface, and remembers them. "As set in the F1 menu" leaves the resolution to the game's own menu. Switched off, the window comes back
+  with `--settings`, or with Ctrl held at the start.
 - **Linux:** `~/.local/share/RacingBattleRecomp`. **macOS:** `~/Library/Application Support/RacingBattleRecomp`.
 - **RecompLauncher** keeps it inside the game's folder.
 

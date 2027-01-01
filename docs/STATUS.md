@@ -1,5 +1,24 @@
 # Status
 
+## 2027-01-01 · A start window on Windows, and what 1.0.4 still needs
+
+Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them in `start.txt` in the game's folder. It can be
+switched off; `--settings` or Ctrl held at the start brings it back. An image that is not there or is another game is named in the window, which stays open. Starts with options, RecompLauncher's among them, do not show it.
+
+`packaging/StartWindow.cs` and its tests come from my port of WRC II Extreme (e14a55c), where they pass on Windows. Changed here: the choice of a file also shows `.bin` images, and VSync has "Automatic" as its first entry, because the F1 menu of
+this game has no VSync. There is no entry for 16:9: the port draws 4:3 only. `tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
+**Not tried yet:** the window in this game's program. The Windows job of the next package run is its first build and test.
+
+Open before 1.0.4 can go out, all with the real disc and the finished packages of one commit:
+
+- [ ] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at.
+- [ ] The Windows EXE itself accepts the disc through the start window, refuses another game's, sets the game up, and the chosen settings arrive: full screen, 2x, VSync, trigger layout, graphics interface.
+- [ ] The update from the finished 1.0.3, on Windows and Linux: folder, memory card, keys, quick saves and quick save pictures stay, the setup runs once more, and no file of 1.0.3 is left over.
+- [ ] The final disc reader with the game: first film with a slowed disk, start with the demo, recorded C1 race. Same pictures, sound and cycles as without it. It has passed only its test without a game.
+- [ ] The setup itself, from the disc to the first picture, with the new rule for slow computers.
+- [ ] Recorded drives with the finished setup: C1 race, Suzuka, drift battle, the same pictures as 1.0.3.
+- [ ] The engine's start program compiled with all patches: the build machines compile it only without a game.
+
 ## 2026-12-31 · Changes after 1.0.3
 
 - **The blur at speed no longer ends a drawing pass for any triangle** (`patches/depth-writes.patch`). 1.0.3 still cut about 90 passes a picture there, because the renderer took these triangles for ones that write depth into the buffer

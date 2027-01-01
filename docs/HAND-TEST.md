@@ -7,7 +7,8 @@ What only a person with a screen, speakers and a controller can judge. About 30 
 
 1. Start the package without options and choose the disc image. The setup shows its progress and ends in the game.
    How many minutes did it take?
-2. Quit and start again. The game opens without building anything.
+2. Quit and start again. The game opens without building anything. On Windows, change each setting of the start window once: does the
+   game follow it? Switch the window off and bring it back with Ctrl.
 3. In RecompLauncher: choose the disc, let it prepare the game, start it, and try each setting once.
 
 **Menus**

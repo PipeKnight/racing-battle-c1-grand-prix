@@ -331,8 +331,26 @@ class Player(unittest.TestCase):
         self.assertEqual(start["opens"], "game")
         # true only while a start with these arguments asks nothing: both entry points ask for a disc only without arguments
         self.assertIn("--direct", start["args"])
-        self.assertIn("bool interactive = args.Count == 0;", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
+        self.assertIn("interactive = args.Count == 0;", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
         self.assertIn('if [ "$#" = 0 ]; then\n    plain=1', (ROOT / "packaging/AppRun").read_text(encoding="utf-8"))
+
+    def test_every_choice_of_the_start_window_is_an_option(self):
+        import shlex
+        lists = re.findall(r"new StartWindow\.Setting\((.*?)\)[,)]", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"), re.S)
+        self.assertEqual(len(lists), 5)
+        for setting in lists:
+            choices = [(c + "|").split("|")[:2] for c in re.findall(r'"([^"]*)"', setting)[2:]]
+            self.assertEqual([options for _, options in choices].count(""), 1, setting)
+            self.assertEqual(choices[0][1], "", "the first choice is the one of a new player")
+            for name, options in choices:
+                with mock.patch.object(sys, "argv", ["desktop.py", "--inspect-disc", "--disc", "nothing.iso", *shlex.split(options)]), contextlib.redirect_stderr(io.StringIO()) as said:
+                    try:  # a wrong option ends with 2, a missing image does not
+                        code = desktop.main()
+                    except SystemExit as end:
+                        code = end.code
+                    except OSError:
+                        code = 1
+                self.assertNotEqual(code, 2, f"{name}: {said.getvalue()}")
 
     def test_icons_are_whole_and_alike(self):
         import icons
