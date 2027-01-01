@@ -210,16 +210,19 @@ def environment(slot, compiler, api="auto"):
     return env
 
 
-def watch(command, env, stream, look, timeout=3600):
-    """together.run() that calls look() once a second while the program runs."""
+def watch(command, env, stream, look=lambda: None, timeout=3600):
+    """together.run() that calls look() once a second while the program runs. However long that takes, it may go on as long as something moves: what look()
+    returns, or the size of the log. After `timeout` seconds without either it is ended. Only the seconds spent here count, not those of a sleeping computer."""
     with together.started(command, env=env, stdout=stream, stderr=subprocess.STDOUT) as part:
-        end = time.monotonic() + timeout
+        seen, still = None, 0
         while part.poll() is None:
-            look()
+            now = look(), os.fstat(stream.fileno()).st_size
+            seen, still = now, 0 if now != seen else still
             try:
                 part.wait(1)
             except subprocess.TimeoutExpired:
-                if time.monotonic() > end:
+                still += 1
+                if still >= timeout:
                     raise
     if part.returncode:
         raise subprocess.CalledProcessError(part.returncode, command[0])
@@ -258,7 +261,7 @@ def warm(slot, command, compiler, program, jobs=2):
     steps = [(0.75 + 0.23 * i / len(ROUTES), name, frames) for i, (name, frames) in enumerate(ROUTES.items())]
     for part, name, frames in (*steps, (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
-        presses = []
+        presses, reached = [], 0
         if name in ROUTES:
             for line in (ROOT / f"tests/{name}.route").read_text().splitlines():
                 step = line.split("#")[0].strip()
@@ -274,10 +277,10 @@ def warm(slot, command, compiler, program, jobs=2):
                 env["PS2_VU_PREPARE"] = str(folder)
             log = slot / f"warm-{name}.log"
 
-            def look():  # minutes pass here on a slow computer; without a sign of life they look like a hang
+            def look():  # minutes pass here on a slow computer; without a sign of life they look like a hang. Returns what moves, for watch()
                 nonlocal shown, reached, news
                 if name not in ROUTES:
-                    return
+                    return None
                 made = max(shown, min(programs_made(slot / "vu", log.read_text(errors="replace"), known), total))  # a library is uncounted for a moment
                 picture = max(reached, picture_reached(Path(temp)))
                 if made > shown:
@@ -285,9 +288,10 @@ def warm(slot, command, compiler, program, jobs=2):
                 elif picture > reached and time.monotonic() - news >= QUIET:  # the race goes on when all programs are ready
                     text = f"Playing the start of a race unseen, picture {picture} of {frames}"
                 else:
-                    return
+                    return made, picture
                 shown, reached, news = made, picture, time.monotonic()
                 progress(0.75 + 0.11 * made / max(total, 1) + 0.11 * picture / frames, text)
+                return made, picture
             with log.open("wb") as stream:
                 watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
                               "--memcard", str(Path(temp) / "card.ps2"), "--rtc", "17000",  # the clock the route was recorded with
@@ -313,8 +317,8 @@ def starts(slot, command, compiler):
     log = slot / "warm-start.log"
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
-            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
-                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+            watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
+                  environment(slot, compiler, "software"), stream, timeout=600)
     except (OSError, subprocess.SubprocessError):
         return False
     return "stopped after 1 frames" in log.read_text(errors="replace")
@@ -328,7 +332,7 @@ def warm_or_say(slot, command, compiler, program, jobs=2):
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         if not starts(slot, command, compiler):
             raise
-        why = "it took too long" if isinstance(error, subprocess.TimeoutExpired) else error
+        why = "nothing moved for an hour" if isinstance(error, subprocess.TimeoutExpired) else error
         print(f"The vector programs were not all prepared: {why}. The game compiles the rest while you play and can stutter then", flush=True)
 
 
@@ -343,8 +347,8 @@ def warm_card(slot, command, compiler, api="auto"):
     log = slot / "warm-card.log"
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
-            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
-                          "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=180)
+            watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
+                   "--frames", "2"], env, stream, timeout=180)
         text = log.read_text(errors="replace")
         if "using the software renderer" in text:
             print(f"No graphics card with {'Metal' if sys.platform == 'darwin' else 'Direct3D 12 or Vulkan' if os.name == 'nt' else 'Vulkan'} could be used. The processor will draw the picture, which is too slow to play", flush=True)

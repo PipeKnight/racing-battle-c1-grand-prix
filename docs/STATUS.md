@@ -26,6 +26,10 @@
   An earlier form of mine let the game go on without its data: then sound and picture of the film drifted up to 29 pictures apart, and in two of my other ports the film hung. `ps2discbesidetest` checks the thread and the
   game's disc calls without game data, also as on a busy computer, and that the program can end in the middle of a read.
   Nobody has reported it for this game. Not tried: a real hard disk that sleeps, the whole game on Windows or macOS.
+- **A slow computer may take as long as it needs to prepare the vector programs** (`tools/desktop.py`, after the setup of my port of Tourist Trophy was lost this way). The setup gave each unseen race one hour in all. A computer that needed longer
+  lost the rest: the game started, but compiled the missing programs while playing and stuttered. Now every new picture, program and line of the log counts, and only a run in which nothing moves for an hour is ended. The short runs that
+  check the start and prepare the graphics card follow the same rule, with ten and three minutes. Tested with a made-up race of more than two hours and with one that stands still. Nobody has reported it for this game, and no real
+  setup has taken that long.
 - **The log says what a slow second waited for** (`patches/slow-second-parts.patch`): the screen, the graphics card, the drawing thread, the disc or the window system, and the longest pause between two pictures.
 - **Vector programs, checked because of the same report:** the port accepts one edition, and the setup prepares all 162 programs of it. In five recorded drives (power-on with the demo, C1, Suzuka, the fifth course, the drift battle) not one was
   compiled later.
