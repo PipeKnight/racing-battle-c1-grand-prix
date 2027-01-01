@@ -169,7 +169,7 @@ class Launcher {
         new StartWindow.Setting("display", "Display", "Window", "Full screen|--fullscreen"),
         new StartWindow.Setting("resolution", "Resolution", "As set in the F1 menu", "Auto: 2x, and 1x if that is too slow|--scale auto", "1x, as on the PS2: the fastest|--scale 1",
             "2x|--scale 2", "3x|--scale 3", "4x, for strong graphics cards|--scale 4", "1x with fewer threads, for weak processors|--scale low-spec"),
-        new StartWindow.Setting("vsync", "VSync", "Automatic", "On: no tearing|--vsync on", "Off: less delay|--vsync off"),
+        new StartWindow.Setting("vsync", "VSync", "As set in the F1 menu", "On: no tearing|--vsync on", "Off: less delay|--vsync off"),
         new StartWindow.Setting("controls", "Controls", "Controller or keyboard", "Controller with the triggers as pedals|--controls racing-triggers", "Steering wheel and pedals|--controls wheel"),
         new StartWindow.Setting("graphics", "Graphics", "Automatic", "Direct3D 12|--api dx12", "Vulkan|--api vulkan"));
 

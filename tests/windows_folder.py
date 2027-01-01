@@ -283,7 +283,7 @@ def first(temp, other, report, disc, note, usual, built):
     window, field, boxes, buttons, said = run.controls()
     check("the start window knows the disc image", text(field) == str(disc), text(field))
     check("it has the five settings and says where the others are", len(boxes) == 5 and all(name in said() for name in ("Display", "Resolution", "VSync", "Controls", "Graphics", "under F1")), (len(boxes), said()))
-    check("at first every setting is the one without an option", [text(box) for box in boxes] == ["Window", "As set in the F1 menu", "Automatic", "Controller or keyboard", "Automatic"], [text(box) for box in boxes])
+    check("at first every setting is the one without an option", [text(box) for box in boxes] == ["Window", "As set in the F1 menu", "As set in the F1 menu", "Controller or keyboard", "Automatic"], [text(box) for box in boxes])
     run.write(field, temp / "nothing.iso")
     run.press(buttons["Start the game"])
     check("an image that is not there is said, and the window stays", "no such file" in said() and run.process.poll() is None, said())

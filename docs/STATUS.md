@@ -5,9 +5,11 @@
 Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them in `start.txt` in the game's folder. It can be
 switched off; `--settings` or Ctrl held at the start brings it back. An image that is not there or is another game is named in the window, which stays open. Starts with options, RecompLauncher's among them, do not show it.
 
-`packaging/StartWindow.cs` and its tests come from my port of WRC II Extreme (e14a55c), where they pass on Windows. Changed here: the choice of a file also shows `.bin` images, and VSync has "Automatic" as its first entry, because the F1 menu of
-this game has no VSync. There is no entry for 16:9: the port draws 4:3 only. `tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
+`packaging/StartWindow.cs` and its tests come from my port of WRC II Extreme (e14a55c), where they pass on Windows. Changed here: the choice of a file also shows `.bin` images. There is no entry for 16:9: the port draws 4:3 only. `tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
 **Not tried yet:** the window in this game's program. The Windows job of the next package run is its first build and test.
+
+**F1 has a page "Display settings"** (`patches/f1-display-settings.patch`, from my Battle Gear 3 port, 88f03f4) in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. The choices are kept in `keys.ini`
+and count at once; without a choice nothing changes. Only the place of its test in `CMakeLists.txt` is different here. `ps2displaysettingstest` checks the rules without a window. Not tried in this game's window yet.
 
 **Auto for the resolution waits for the compiler** (`patches/auto-compiling.patch`, from my TOCA Race Driver 3 port, 61414bf, by way of WRC II Extreme). Programs that are still being compiled run slowly. Auto took that for a slow graphics card, went
 from 2x to 1x and stayed there. Now these pictures do not count, for about a minute at most. `ps2autoscaletest` checks the rule without a game and passes on Linux; the package run builds it on all systems. The limit, 200 slow calls a picture,
@@ -19,6 +21,7 @@ Open before 1.0.4 can go out, all with the real disc and the finished packages o
 - [ ] The Windows EXE itself accepts the disc through the start window, refuses another game's, sets the game up, and the chosen settings arrive: full screen, 2x, VSync, trigger layout, graphics interface.
 - [ ] The update from the finished 1.0.3, on Windows and Linux: folder, memory card, keys, quick saves and quick save pictures stay, the setup runs once more, and no file of 1.0.3 is left over.
 - [ ] The final disc reader with the game: first film with a slowed disk, start with the demo, recorded C1 race. Same pictures, sound and cycles as without it. It has passed only its test without a game.
+- [ ] The display settings in F1, each tried in the game's window and kept after a restart.
 - [ ] The setup itself, from the disc to the first picture, with the new rule for slow computers.
 - [ ] Recorded drives with the finished setup: C1 race, Suzuka, drift battle, the same pictures as 1.0.3.
 - [ ] The engine's start program compiled with all patches: the build machines compile it only without a game.

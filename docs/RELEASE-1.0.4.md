@@ -1,6 +1,7 @@
 ### Changes since 1.0.3
 
 - **Windows: a start window with the settings.** Until now the program only asked for the disc image. Now one window has the image, full screen, resolution, VSync, controls and the graphics interface, and it remembers them. You can switch it off; hold Ctrl at the start or use `--settings` to see it again. Starting from RecompLauncher works as before.
+- **New in the F1 menu: Display settings,** with full screen, window size, VSync, less input lag and the pictures a second in a corner. A change counts at once and is kept. With VSync off a picture no longer waits for the screen, but it may tear. *Less input lag* lets no picture wait to be drawn, so a press shows sooner; it can cost speed on slow PCs. Until you choose something, everything stays as it was.
 - **The blur at speed needs less than half the drawing passes of 1.0.3.** In pictures at speed on the C1 about 72 instead of 168, with an NVIDIA card at 4x. The picture stays the same. How many more pictures a second you get depends on your PC, and I have no figure for it.
 - **A slow disk stops the game far less often.** Until now picture and sound stood still while the PC waited for the disc image, for example when a hard disk had to wake up. Now the image is read beside the game and ahead of it. If the disk stays silent for longer, or the game jumps to a new place, it can still wait.
 - **The setup gives slow computers the time they need.** Preparing the vector programs was cut off after an hour, and the rest was then compiled while you drove, with stutter. Now it only stops if nothing moves for an hour.
@@ -31,7 +32,7 @@ Linux needs only Python 3.10+ and curl; macOS needs [build tools](https://github
 | C, B | Camera, look back |
 | Esc | Pause |
 
-In the menus the arrow keys move, Enter chooses and Esc goes back. W chooses, too, because the game has throttle and choice on the same button. F1 opens my own menu with quick saves, picture, keys and quit.
+In the menus the arrow keys move, Enter chooses and Esc goes back. W chooses, too, because the game has throttle and choice on the same button. F1 opens my own menu with quick saves, picture, display settings, keys and quit.
 
 With a controller the classic layout is the default. For analog triggers, choose them in the start window on Windows or in RecompLauncher, or launch with `--controls racing-triggers`: right trigger for the accelerator, left trigger for the brake, and the buttons keep working. A wheel layout is available with `--controls wheel`.
 
@@ -42,6 +43,7 @@ With a controller the classic layout is the default. For analog triggers, choose
 - **The blur at speed:** 130 pictures of a race are the same as in 1.0.3, on an NVIDIA card with Vulkan at 4x. The test of the new rule also passes with Direct3D 12, Vulkan and Metal on GitHub's machines, without the game.
 - **The slow disk:** an earlier form of the new reader played the first film with a disk that stopped for 0.4 seconds at every tenth read. Before, the film stood still 28 times, 11 seconds in all, and now never. Picture, sound and timing were the same as with a quick disk. The final form passes its test without the game on Windows, Linux and macOS. **[OPEN: the same film, the start and the C1 race with the final form]**
 - **The setup on a slow computer:** only tried with a made-up race of more than two hours and one that stands still.
+- **The display settings in F1:** their rules pass a test without the game. **[OPEN: each setting tried in the game's window]**
 - **The start window:** **[OPEN: the test on GitHub's Windows machine; the finished Windows program with my disc and another game's]**
 - **The finished program:** **[OPEN: update from 1.0.3 on Windows and Linux, memory card, keys and quick saves kept; recorded drives on the C1, on Suzuka and in the drift battle against 1.0.3]**
 - **From earlier versions:** every controller button in a lap and in the menus, the driving keys in a real window, saving and loading of the lap record, money and car setup after a restart, and virtual controllers with all 71 layouts of the list for 8BitDo controllers.

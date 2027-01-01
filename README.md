@@ -51,7 +51,7 @@ takes about 0.5 GB after the setup, because what only the setup needed is delete
   while you start the program, or start it with `--move`. A small file `RacingBattleRecomp.txt` in `%LOCALAPPDATA%` only notes the folder,
   so that a newer program finds it. `--where` lists where everything is.
 - **Windows, from 1.0.4 on:** the start window has the disc image, full screen, the resolution, VSync, the kind of controls and the graphics
-  interface, and remembers them. "As set in the F1 menu" leaves the resolution to the game's own menu. Switched off, the window comes back
+  interface, and remembers them. "As set in the F1 menu" leaves resolution and VSync to the game's own menu. Switched off, the window comes back
   with `--settings`, or with Ctrl held at the start.
 - **Linux:** `~/.local/share/RacingBattleRecomp`. **macOS:** `~/Library/Application Support/RacingBattleRecomp`.
 - **RecompLauncher** keeps it inside the game's folder.
@@ -59,7 +59,10 @@ takes about 0.5 GB after the setup, because what only the setup needed is delete
 On Linux and macOS, `RACING_BATTLE_DATA` or `--data-dir` names another folder. Graphics drivers keep their own stores of finished graphics
 programs elsewhere.
 
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit. A note at the start says so.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, quit. A note at the start says so.
+- **Display settings** in F1, from 1.0.4 on: full screen, window size, VSync, less input lag and the pictures a second. A change counts at once
+  and is kept in `keys.ini`. With VSync off a picture does not wait for the screen, so it may tear. *Less input lag* lets no picture wait to be
+  drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync` at the start wins over the menu, which then says so.
 - **Keyboard:** W accelerates, S brakes, A and D or the left and right arrow keys steer, Space is the handbrake, E and Q shift up and
   down when the shift assist is off, C changes the camera, B looks back, Esc pauses. In the menus the arrow keys move, Enter
   chooses and Esc goes back; W chooses, too, because the game has both on one button. An older `keys.ini` gets these keys only if none in

@@ -125,3 +125,4 @@ depth-writes.patch
 slow-second-parts.patch
 disc-beside.patch
 auto-compiling.patch
+f1-display-settings.patch
