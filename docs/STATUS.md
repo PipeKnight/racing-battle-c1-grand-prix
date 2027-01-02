@@ -2,6 +2,10 @@
 
 ## 2027-01-02 · After 1.0.4
 
+**16:9, wished by a player** (`tools/view.py`, `patches/picture-format.patch`, `patches/keep-shapes.patch`): a wider view, switched in F1 at any time. The game's code loads 0.75 at three places, for the view, the reflections and
+the rear mirror. The translation now holds 0.5625 as well and takes the number that stands in the game's memory there. The runner writes the one of the format that is shown. The places come from PCSX2's patch collection (see the README's credits).
+Still to do: build it, compare 4:3 with the pictures of 1.0.4, and look at 16:9 on several courses by day and night: scenery missing at the sides, flashing strips, mirrors, race display and menus.
+
 **VSync has a third choice in F1, strict** (`patches/strict-vsync.patch`, from my engine ps2nr, 731d69c): every picture waits its turn. On stays as it was. The line says strict only where the system's own mode for On is another one. The start window and
 `--vsync on` always took the strict mode, so they need no new entry. One thing is different from ps2nr: its version said at a start with VSync off that the system does not offer that, although it did. `ps2displaysettingstest` passes on Linux.
 Not built with the game yet, and nobody has seen whether it ends the tearing that a player of another port reported.

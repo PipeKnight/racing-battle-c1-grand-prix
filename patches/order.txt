@@ -127,3 +127,5 @@ disc-beside.patch
 auto-compiling.patch
 f1-display-settings.patch
 strict-vsync.patch
+picture-format.patch
+keep-shapes.patch

@@ -109,6 +109,17 @@ def unusable_input():
         kernel.SetStdHandle(name, before)
 
 
+class View(unittest.TestCase):
+    def test_the_translation_and_the_game_use_the_same_places_for_16_9(self):
+        import view
+        numbers = [line.split() for line in view.numbers().splitlines()]
+        self.assertEqual(numbers, [["167318", "3C043F10", "167318", "3F10"], ["16783C", "3C033F10", "16783C", "3F10"], ["167A58", "3C043F10", "167A58", "3F10"]])
+        written = [line.split() for line in view.lines().splitlines()]
+        self.assertEqual({(when, value) for when, _, _, value in written}, {("3", "3f40"), ("4", "3f10")})  # place 3 counts at 4:3, place 4 at 16:9
+        for when in "34":
+            self.assertEqual([int(place, 16) for w, place, _, _ in written if w == when], [int(n[0], 16) for n in numbers])
+
+
 class Input(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "only Windows copies the input for a new program")
     def test_an_unusable_input_stops_neither_the_setup_nor_the_game(self):
@@ -126,6 +137,7 @@ class Input(unittest.TestCase):
                 with mock.patch.object(desktop, "runner_command", return_value=game):
                     desktop.play(args, slot, {"program": "TEST.ELF"}, "disc.iso", sys.executable)
                 self.assertIn("the game runs", next((args.data_dir / "logs").iterdir()).read_text())
+                self.assertEqual((slot / "view.txt").read_text().splitlines()[0], "3 167318 2 3f40")  # both picture formats, for F1
 
             def part():
                 with (slot / "part.log").open("wb") as log:

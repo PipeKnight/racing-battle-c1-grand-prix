@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from disc import LATE_COUNT  # noqa: E402
+import view  # noqa: E402
 
 CLOCK = "1700000000"
 
@@ -63,6 +64,7 @@ def main():
     parser.add_argument("--pilot", help="arguments for tools/pilot.py, which sets the pad through the PS2_DRIVE hook")
     parser.add_argument("--timeout", type=int, default=2400)
     parser.add_argument("--compiled", action="store_true", help="compile vector programs in the software renderer too")
+    parser.add_argument("--format", choices=("4:3", "16:9"), help="write the numbers of this picture format as tools/desktop.py does; default: write none")
     parser.add_argument("--set", action="append", default=[], metavar="PS2_NAME=VALUE")
     args = parser.parse_args()
     out = args.out.resolve()
@@ -73,6 +75,10 @@ def main():
     command = [args.runner.resolve(), "--disc", args.iso.resolve(), "--game-dir", args.game.resolve(),
                "--memcard", card, "--frames", str(args.frames), "--frames-dir", out,
                "--misses", out / "misses.txt", "--rtc", CLOCK, "--no-record"]
+    if args.format:
+        (out / "view.txt").write_text(view.lines())
+        command += ["--patches", out / "view.txt", *(["--widescreen"] if args.format == "16:9" else [])]
+        args.set.insert(0, "PS2_KEEP_SHAPES=1")
     for frame in args.at:
         command += ["--frame-at", str(frame)]
     if args.every:

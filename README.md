@@ -61,6 +61,9 @@ On Linux and macOS, `RACING_BATTLE_DATA` or `--data-dir` names another folder. G
 programs elsewhere.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, quit. A note at the start says so.
+- **Widescreen, after 1.0.4:** *Picture format* in F1 switches between 4:3 and 16:9 while you play and remembers the choice. 16:9 shows more of the
+  road at both sides instead of stretching the picture, and is meant to leave the race display and the menus in shape. Films and full-screen pictures
+  are stretched, because the game has them for 4:3 only. It starts with 4:3 as on the PS2; `--widescreen` starts with 16:9. Still being tested.
 - **Display settings** in F1, from 1.0.4 on: full screen, window size, VSync, less input lag and the pictures a second. A change counts at once
   and is kept in `keys.ini`. With VSync off a picture does not wait for the screen, so it may tear. *Less input lag* lets no picture wait to be
   drawn; it can cost speed on slow PCs. After 1.0.4, VSync can also be *strict*, for a system that tears with VSync on all the same; it costs some more delay. "On: no tearing" in
@@ -102,6 +105,10 @@ TOCA Race Driver 3 port (61414bf), by way of WRC II Extreme.
 
 How the console finds the smaller copies of a texture was [measured by TellowKrinkle, F0bes and
 refractionpcsx2](https://github.com/PCSX2/pcsx2/discussions/5604); I used their findings, no code.
+
+The places in the game's code for the 16:9 view come from the patch by val and igorciz777 in
+[pcsx2_patches](https://github.com/PCSX2/pcsx2_patches) (`SLPM-65897_1C087362.pnach`, last changed in commit 835dc05, taken on 2 January 2027). That
+project had no licence file on that day.
 
 The button layouts of controllers that SDL does not know come from the community's
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the

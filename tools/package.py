@@ -17,7 +17,7 @@ import backend
 from build import ROOT, run
 from desktop import ROUTES, TITLE, digest
 
-NEXT = "1.0.4"  # the only place that names the version
+NEXT = "1.0.5"  # the only place that names the version
 # A release build asks for this version by name (RELEASE_VERSION, set by a manual start of the workflow). Every other build says -dev.
 VERSION = NEXT if os.environ.get("RELEASE_VERSION") else NEXT + "-dev"
 if os.environ.get("RELEASE_VERSION") not in (None, "", NEXT):
@@ -26,7 +26,7 @@ NAME = "RacingBattle"
 APP_ID = "io.github.PipeKnight.RacingBattle"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/scratch.py", "tools/tidy.py", "tools/together.py", "tools/vectors.py", "tools/windows-tools.txt",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/scratch.py", "tools/tidy.py", "tools/together.py", "tools/vectors.py", "tools/view.py", "tools/windows-tools.txt",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 

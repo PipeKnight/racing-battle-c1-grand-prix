@@ -1,0 +1,239 @@
+At 16:9 the race display and the menus keep their shape (PS2_KEEP_SHAPES=1)
+
+By PipeKnight, from my Kaido Racer port (keep-shapes.patch of its branch next, a3d456c); only the place of the test in CMakeLists.txt is another. The rules
+are in runtime/src/gs/flat_layer.hpp, their test is ps2flatlayertest. Without the variable, and at 4:3, nothing changes.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -247,6 +247,9 @@
+     # the pace's second sign of a new picture, for games that copy into one shown buffer (FRAME at the shown base): ninja ps2pacecopytest
+     add_executable(ps2pacecopytest EXCLUDE_FROM_ALL tests/pace_copy.cpp)
+     target_include_directories(ps2pacecopytest PRIVATE runtime/include)
++    # which shapes get narrower for 16:9 (PS2_KEEP_SHAPES, no game data): cmake --build build --target ps2flatlayertest
++    add_executable(ps2flatlayertest EXCLUDE_FROM_ALL tests/flat_layer.cpp)
++    target_include_directories(ps2flatlayertest PRIVATE runtime/src runtime/include)
+     # the speed of the game without a sound device (no game data): cmake --build build --target ps2frameclocktest
+     add_executable(ps2frameclocktest EXCLUDE_FROM_ALL tests/frame_clock.cpp)
+     target_include_directories(ps2frameclocktest PRIVATE host)
+--- /dev/null
++++ b/runtime/src/gs/flat_layer.hpp
+@@ -0,0 +1,82 @@
++#pragma once
++// PS2_KEEP_SHAPES=1: at 16:9 the flat layer of a game made for 4:3 keeps its shape. A game that draws its 3D view into one buffer, copies it to the shown
++// one with textured sprites over the full height and then puts lettering, dials and buttons on top, see-through and at the very back (depth 0 or 1), gets those shapes drawn
++// narrower, towards the middle. Long bars that reach an edge of the picture still reach it. A small window with its own clipping, such as a map, is moved
++// and narrowed as a whole. Opaque shapes in the layer stay: they are pictures of the 3D view, such as a mirror, which has the new width already.
++#include "gs.hpp"
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdlib>
++
++namespace ps2::gs::flat {
++
++struct Layer {
++    std::uint32_t shown = ~0u;           // the buffer that got the last copy
++    bool window[2] = {};                 // the clipping of this context is a small window and already narrowed
++};
++
++inline bool asked() {
++    static const bool on = [] {
++        const char *v = std::getenv("PS2_KEEP_SHAPES");
++        return v && *v == '1';
++    }();
++    return on;
++}
++
++// In sixteenths of a pixel, for a buffer `width` sixteenths wide: a shape made for 4:3 needs three quarters of its width at 16:9.
++inline int narrow(int x, int width) { return width / 2 + (x - width / 2) * 3 / 4; }
++
++inline int buffer_width(const Context &c) { return static_cast<int>((c.frame >> 16) & 0x3Fu) * 64 * 16; }
++
++// SCISSOR as the game writes it, for context `at`. Returns what to clip to.
++inline std::uint64_t clip(Layer &l, const Context &c, int at, std::uint64_t value) {
++    const int x0 = static_cast<int>(value & 0x7FFu), x1 = static_cast<int>((value >> 16) & 0x7FFu);
++    const int y0 = static_cast<int>((value >> 32) & 0x7FFu), y1 = static_cast<int>((value >> 48) & 0x7FFu), width = buffer_width(c);
++    l.window[at] = width >= 512 * 16 && x0 > 0 && y0 > 0 && x1 > x0 && x1 * 16 < width && (x1 - x0) * 48 <= width && y1 - y0 <= 160;
++    if (!l.window[at]) return value;
++    const std::uint64_t left = static_cast<std::uint64_t>(narrow(x0 * 16, width) / 16), right = static_cast<std::uint64_t>((narrow((x1 + 1) * 16, width) + 15) / 16 - 1);
++    return (value & ~0x07FF07FFull) | left | right << 16;
++}
++
++// Whether shapes with these registers may need fit(): those must not take a way that leaves it out.
++inline bool concerns(const Layer &l, const State &s, std::uint64_t attr) {
++    const int at = static_cast<int>((attr >> 9) & 1u);
++    return l.window[at] || ((attr & 0x40u) && (s.ctx[at].frame & 0x1FFu) == l.shown);
++}
++
++// The corners of one shape. True: draw `out` instead.
++inline bool fit(Layer &l, const State &s, int count, Vertex *out) {
++    const std::uint64_t attr = s.prmodecont & 1u ? s.prim : (s.prim & 7u) | (s.prmode & ~7ull);
++    const int at = static_cast<int>((attr >> 9) & 1u);
++    const Context &c = s.ctx[at];
++    const std::uint32_t kind = attr & 7u, buffer = static_cast<std::uint32_t>(c.frame & 0x1FFu);
++    const bool textured = attr & 0x10u;
++    if (!l.window[at] && !(kind == 6 && textured) && !((attr & 0x40u) && buffer == l.shown)) return false;
++    const int left = static_cast<int>(c.xyoffset & 0xFFFFu), width = buffer_width(c);
++    int x0 = 1 << 30, x1 = -(1 << 30), y0 = 1 << 30, y1 = -(1 << 30);
++    std::uint32_t depth = 0;
++    for (int i = 0; i < count; ++i) {
++        const int x = static_cast<int>(s.queue[i].x) - left, y = static_cast<int>(s.queue[i].y);
++        x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
++        depth |= s.queue[i].z;
++    }
++    bool to_edge = false;
++    if (!l.window[at]) {
++        const bool full = y1 - y0 >= 215 * 16;
++        if (kind == 6 && textured && full && x1 >= width - 32) {  // the last strip of a copy
++            l.shown = buffer;
++            return false;
++        }
++        if (!(attr & 0x40u) || buffer != l.shown || depth > 1 || full || x1 <= 0 || x0 >= width) return false;
++        to_edge = (kind != 6 && !textured) || x1 - x0 >= 250 * 16;
++    }
++    for (int i = 0; i < count; ++i) {
++        out[i] = s.queue[i];
++        const int x = static_cast<int>(out[i].x) - left;
++        if (!to_edge || (x > 0 && x < width - 16)) out[i].x = static_cast<std::uint32_t>(left + narrow(x, width)) & 0xFFFFu;
++    }
++    return true;
++}
++
++}
+--- a/runtime/src/gs/gs.cpp
++++ b/runtime/src/gs/gs.cpp
+@@ -6,6 +6,7 @@
+ #include "raster.hpp"
+ #include "../hw.hpp"
+ #include "../kernel.hpp"
++#include "flat_layer.hpp"
+ #ifdef PS2_GPU
+ #include "gpu/gpu.hpp"
+ #include "gpu/strips.hpp"
+@@ -864,6 +865,10 @@
+     return !every || (ps2::frame_count() + 3) % every < 5;
+ }
+ 
++// PS2_KEEP_SHAPES, see flat_layer.hpp. Only the thread that takes in the registers uses it.
++static flat::Layer g_flat;
++static inline bool flat_on() { return flat::asked() && ps2::g_options.widescreen.load(std::memory_order_relaxed); }
++
+ // Inlined into the PACKED run (write_packed_run): as a call of its own it cost the ship about 0.15 ms of the drawing thread a frame.
+ [[gnu::always_inline]] static inline void kick(bool draw) {
+     State &s = g_state;
+@@ -871,10 +876,12 @@
+     const int needed = prim == 0 ? 1 : (prim == 1 || prim == 2 || prim == 6) ? 2 : prim == 7 ? 1 : 3;
+     if (s.count < needed) return;
+     if (draw) {
++        Vertex fitted[3];
++        const Vertex *corners = flat_on() && flat::fit(g_flat, s, needed, fitted) ? fitted : s.queue;
+         if (!trace::any() || trace::draw(s, needed)) {
+-            if (cpu_raster() && test_draws_now()) raster::draw(s, s.queue, needed);
++            if (cpu_raster() && test_draws_now()) raster::draw(s, corners, needed);
+ #ifdef PS2_GPU
+-            if (gpu_on()) gpu::draw(s, s.queue, needed);
++            if (gpu_on()) gpu::draw(s, corners, needed);
+ #endif
+         }
+         ++g_primitives;
+@@ -987,7 +994,10 @@
+         if (gpu_on()) gpu::texflush();
+ #endif
+         break;
+-    case 0x40: case 0x41: s.ctx[reg - 0x40].scissor = value; break;
++    case 0x40: case 0x41:
++        g_flat.window[reg - 0x40] = false;
++        s.ctx[reg - 0x40].scissor = flat_on() ? flat::clip(g_flat, s.ctx[reg - 0x40], static_cast<int>(reg - 0x40), value) : value;
++        break;
+     case 0x42: case 0x43: s.ctx[reg - 0x42].alpha = value; break;
+     case 0x44: s.dimx = value; break;
+     case 0x45: s.dthe = value; break;
+@@ -1369,7 +1379,7 @@
+ // Whether strips drawn with the registers as they are can go in blocks at all.
+ static bool strips_usable(std::uint64_t attr, std::uint32_t triplet) {
+     const bool uv = attr & 256u, sends_uv = triplet >= kStripQuads;
+-    return !cpu_raster() && uv == sends_uv && gpu::strips_on() && !trace::any();
++    return !cpu_raster() && uv == sends_uv && gpu::strips_on() && !trace::any() && !(flat_on() && flat::concerns(g_flat, g_state, attr));
+ }
+ 
+ // One run of a tag's triplets. Returns the quadwords it took: all whole triplets, or 0 when this run is not for it.
+--- /dev/null
++++ b/tests/flat_layer.cpp
+@@ -0,0 +1,77 @@
++// No game data: which shapes PS2_KEEP_SHAPES makes narrower for 16:9 (gs/flat_layer.hpp).
++#include "gs/flat_layer.hpp"
++
++#include <cstdio>
++#include <initializer_list>
++#include <memory>
++
++using namespace ps2::gs;
++
++static int failed;
++
++static void expect(const char *what, int got, int want) {
++    if (got != want) ++failed, std::printf("FAIL %s: %d instead of %d\n", what, got, want);
++}
++
++int main() {
++    constexpr int kLeft = 1728, kTop = 1936;
++    constexpr std::uint64_t kSprite = 6, kStrip = 4, kTextured = 0x10, kBlended = 0x40;
++    const auto state = std::make_unique<State>();
++    State &s = *state;
++    s.prmodecont = 1;
++    s.ctx[0].xyoffset = static_cast<std::uint64_t>(kLeft * 16) | static_cast<std::uint64_t>(kTop * 16) << 32;
++    flat::Layer layer;
++    Vertex out[3];
++    // The shape from x0 to x1 and from y0 to y1; returns whether it changed, and its new left and right in out[0] and out[1].
++    const auto shape = [&](std::uint64_t prim, std::uint32_t buffer, int x0, int x1, int y0, int y1, std::uint32_t z = 0) {
++        s.prim = prim;
++        s.ctx[0].frame = buffer | 10u << 16;
++        s.queue[0] = s.queue[1] = s.queue[2] = Vertex{};
++        s.queue[0].x = static_cast<std::uint32_t>((kLeft + x0) * 16), s.queue[1].x = s.queue[2].x = static_cast<std::uint32_t>((kLeft + x1) * 16);
++        s.queue[0].y = static_cast<std::uint32_t>((kTop + y0) * 16), s.queue[1].y = s.queue[2].y = static_cast<std::uint32_t>((kTop + y1) * 16);
++        s.queue[1].z = z;
++        return flat::fit(layer, s, prim == kSprite || (prim & 7u) == 6 ? 2 : 3, out);
++    };
++    const auto at = [&](int i) { return static_cast<int>(out[i].x) / 16 - kLeft; };
++    constexpr std::uint32_t kView = 0, kShown = 0xD2, kOther = 0x8C;
++    const std::uint64_t letter = kSprite | kTextured | kBlended, picture = kStrip | kTextured | kBlended;
++    expect("nothing copied yet", shape(letter, kShown, 40, 56, 20, 28), false);
++    for (int x = 0; x < 640; x += 40) expect("the copy itself", shape(letter, kShown, x, x + 40, 0, 224), false);
++    expect("a letter", shape(letter, kShown, 40, 56, 20, 28), true);
++    expect("a letter, left", at(0), 110), expect("a letter, right", at(1), 122);
++    expect("in the middle", shape(letter, kShown, 312, 328, 20, 28), true);
++    expect("in the middle, left", at(0), 314), expect("in the middle, right", at(1), 326);
++    expect("the 3D view", shape(letter, kView, 40, 56, 20, 28), false);
++    expect("a mirror", shape(kSprite | kTextured, kShown, 192, 448, 35, 67), false);
++    expect("a letter at depth 1", shape(letter, kShown, 40, 56, 20, 28, 1), true);
++    expect("something of the 3D view", shape(letter, kShown, 40, 56, 20, 28, 5), false);
++    expect("waiting outside", shape(letter, kShown, 660, 700, 20, 28), false);
++    expect("a letter that comes in", shape(letter, kShown, 630, 650, 20, 28), true);
++    expect("a letter that comes in, right", at(1), 567);
++    expect("a long bar to the left edge", shape(picture, kShown, -1, 415, 19, 55), true);
++    expect("a long bar, left", at(0), -1), expect("a long bar, right", at(1), 391);
++    expect("a short bar to the right edge", shape(picture, kShown, 448, 640, 190, 210), true);
++    expect("a short bar, right", at(1), 560);
++    expect("a plain bar to the right edge", shape(kStrip | kBlended, kShown, 600, 640, 5, 42), true);
++    expect("a plain bar, left", at(0), 530), expect("a plain bar, right", at(1), 640);
++    expect("a fade over the picture", shape(kSprite | kBlended, kShown, 0, 40, 0, 224), false);
++    expect("the other buffer, before its copy", shape(letter, kOther, 40, 56, 20, 28), false);
++    shape(letter, kOther, 600, 640, 0, 224);
++    expect("the other buffer, after its copy", shape(letter, kOther, 40, 56, 20, 28), true);
++    expect("the first one then", shape(letter, kShown, 40, 56, 20, 28), false);
++    // The clipping: a map, the full picture, the strips of a copy, a picture beside the edge
++    const auto clip = [](std::uint64_t x0, std::uint64_t y0, std::uint64_t x1, std::uint64_t y1) { return x0 | x1 << 16 | y0 << 32 | y1 << 48; };
++    s.ctx[0].frame = kView | 10u << 16;
++    for (const std::uint64_t whole : {clip(0, 0, 639, 447), clip(600, 0, 639, 224), clip(0, 0, 255, 63), clip(100, 20, 500, 100)}) {
++        expect("not a small window", flat::clip(layer, s.ctx[0], 0, whole) == whole, true);
++        expect("not a small window, shapes", layer.window[0], false);
++    }
++    expect("a map", flat::clip(layer, s.ctx[0], 0, clip(52, 120, 179, 247)) == clip(119, 120, 214, 247), true);
++    expect("a line in the map", shape(kStrip | kBlended, kView, 52, 180, 120, 247, 1931), true);
++    expect("a line in the map, left", at(0), 119), expect("a line in the map, right", at(1), 215);
++    expect("shapes on the map take the way through fit", flat::concerns(layer, s, kStrip), true);
++    flat::clip(layer, s.ctx[0], 0, clip(0, 0, 639, 447));
++    expect("after the map", shape(kStrip | kBlended, kView, 52, 180, 120, 247, 1931), false);
++    std::printf("flat layer: %d failed\n", failed);
++    return failed ? 1 : 0;
++}

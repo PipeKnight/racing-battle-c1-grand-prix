@@ -26,6 +26,7 @@ from scratch import scratch
 import tidy
 import together
 import vectors
+import view
 
 TITLE = "Racing Battle: C1 Grand Prix"
 DATA = "RACING_BATTLE_DATA"
@@ -203,7 +204,7 @@ def installed(slot):
 def environment(slot, compiler, api="auto"):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PS2_")}
     env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(slot / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=str(compiler),
-               PS2_WHEEL_FFB="off", PS2_LATE_COUNT=discs.LATE_COUNT, PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
+               PS2_WHEEL_FFB="off", PS2_LATE_COUNT=discs.LATE_COUNT, PS2_KEEP_SHAPES="1", PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
     if api == "software":
         env["PS2_GS"] = "cpu"
     elif api != "auto":
@@ -401,7 +402,7 @@ def slot_for(base, elf):
     said = subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL)
     # without the lines that name the compiler's own folder: moved together with it, a finished build stays valid
     key.update(b"\n".join(line.strip() for line in said.splitlines() if not line.startswith((b"InstalledDir:", b"Configuration file:"))))
-    for file in (*(ROOT / "tools" / name for name in ("build.py", "disc.py", "desktop.py", "linux_tools.py", "vectors.py")), ENTRIES):
+    for file in (*(ROOT / "tools" / name for name in ("build.py", "disc.py", "desktop.py", "linux_tools.py", "vectors.py", "view.py")), ENTRIES):
         key.update(file.read_bytes())
     return base / key.hexdigest()[:20], compiler
 
@@ -505,6 +506,11 @@ def play(args, slot, info, image, compiler):
         env.update(PS2_SCALE="2" if args.scale == "auto" else args.scale, PS2_AUTO_SCALE="1" if args.scale == "auto" else "0")
     command = [*runner_command(slot, info, image), "--game-dir", str(data), "--quick-dir", str(data),
                "--fullscreen" if args.fullscreen else "--window"]
+    if args.widescreen:
+        command.append("--widescreen")
+    formats = slot / "view.txt"
+    formats.write_text(view.lines())
+    command += ["--patches", str(formats)]
     if not args.no_card:
         command += ["--memcard", str(data / CARD)]
     if args.frames:
@@ -535,6 +541,7 @@ def main():
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")
     p.add_argument("--vsync", choices=("on", "off"))
+    p.add_argument("--widescreen", action="store_true", help="16:9 with more to see at the sides, whatever the F1 menu says; default: the choice there, 4:3 at first")
     p.add_argument("--no-card", action="store_true")
     p.add_argument("--frames", type=int, help="stop after this many frames")
     args = p.parse_args()

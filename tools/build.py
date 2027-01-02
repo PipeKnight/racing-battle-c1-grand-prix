@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import backend
 import disc
+import view
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
@@ -124,6 +125,9 @@ def main():
         probes = work / "probes.txt"
         probes.write_text("\n".join(disc.LATE_COUNT.split(",")[2:]) + "\n")
         command += ["--probes", probes]
+        formats = work / "numbers.txt"
+        formats.write_text(view.numbers())
+        command += ["--toggles", formats]
     report = subprocess.run(command, text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / "translate.log").write_text(report.stdout)
     print(report.stdout[-1500:])
