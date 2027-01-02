@@ -23,8 +23,8 @@ to draw the picture, and that is too slow to play.
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `RacingBattle-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
-| Linux x64 | `RacingBattle-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
-| macOS 15, Apple Silicon | `RacingBattle-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| Linux x64 | `RacingBattle-Linux-x64.AppImage` or `.tar.gz` | Python 3.9+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15, Apple Silicon | `RacingBattle-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Xcode's command line tools, which bring Clang and Python (3.9 is enough), and CMake, Ninja and SDL2, for example `brew install cmake ninja sdl2` |
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher.
 `SHA256SUMS` lists the checksums. Where the files come from can be checked with GitHub's tool:
@@ -52,7 +52,8 @@ takes about 0.5 GB after the setup, because what only the setup needed is delete
   so that a newer program finds it. `--where` lists where everything is.
 - **Windows, from 1.0.4 on:** the start window has the disc image, full screen, the resolution, VSync, the kind of controls and the graphics
   interface, and remembers them. "As set in the F1 menu" leaves resolution and VSync to the game's own menu. Switched off, the window comes back
-  with `--settings`, or with Ctrl held at the start.
+  with `--settings`, or with Ctrl held at the start. The folder of another of my ports is refused, and so is a place inside it: if that game were
+  moved or deleted later, this one's memory card would go with it.
 - **Linux:** `~/.local/share/RacingBattleRecomp`. **macOS:** `~/Library/Application Support/RacingBattleRecomp`.
 - **RecompLauncher** keeps it inside the game's folder.
 

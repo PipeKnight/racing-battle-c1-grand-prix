@@ -206,7 +206,7 @@ class Launcher {
         string plain = Path.Combine(Path.GetTempPath(), "rb-" + Guid.NewGuid().ToString("N")), tmp = plain;
         IDisposable held = null;
         try {
-            var folder = new GameFolder(Title, Files, 2560L << 20, 512L << 20, "cache", "RacingBattle.ps2", "keys.ini", "disc.txt");
+            var folder = new GameFolder(Title, Files, 2560L << 20, 512L << 20, "cache", "RacingBattle.ps2", "keys.ini", "disc.txt") {Card = "RacingBattle.ps2"};
             string data = Option(args, "--data-dir");
             bool told = data != null;  // RecompLauncher and whoever else says where; then nothing here changes
             data = told ? Path.GetFullPath(data) : folder.Find(interactive);

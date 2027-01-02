@@ -7,6 +7,9 @@
 - **The setup gives slow computers the time they need.** Preparing the vector programs was cut off after an hour, and the rest was then compiled while you drove, with stutter. Now it only stops if nothing moves for an hour.
 - **Auto for the resolution no longer takes compiling for a slow graphics card.** It could drop from 2x to 1x because of that and stay there. Auto is new in the start window; with `--scale auto` it existed before.
 - **Windows: a clear message if the build tools could not be downloaded.** In one case an error about a file called `tidied.txt` appeared instead.
+- **Windows: the folder of another of my ports is refused** when you choose or move this game's folder. Before, the files could end up inside it, and deleting that game would have taken your memory card along.
+- **Mac: the setup also works with the Python that Apple's command line tools bring** (3.9). Before, it compiled the game and then ended with an error, unless you had a newer Python. The same goes for Linux systems with Python 3.9.
+- **Windows: a quicker start on PCs with many PowerShell modules.** With 300 of them, made up for a test, the first start took 40 seconds longer than needed.
 - **The log says what a slow second waited for:** the screen, the graphics card, the disc or the game itself. That helps me if you report a stutter.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, your own keys, settings and quick saves stay.
@@ -19,7 +22,7 @@ Racing Battle: C1 Grand Prix (レーシングバトル, Genki, 2005) needs your 
 - **Linux x64:** run the [AppImage](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/download/v1.0.4/RacingBattle-Linux-x64.AppImage), or extract the [tarball](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/download/v1.0.4/RacingBattle-Linux-x64.tar.gz) and run `RacingBattle/AppRun`.
 - **Apple Silicon, macOS 15+:** open the [DMG](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/download/v1.0.4/RacingBattle-macOS-arm64.dmg) and copy RacingBattle to Applications. The [ZIP](https://github.com/PipeKnight/racing-battle-c1-grand-prix/releases/download/v1.0.4/RacingBattle-macOS-arm64.zip) contains the same app and the RecompLauncher profile. The app is ad-hoc signed.
 
-Linux needs only Python 3.10+ and curl; macOS needs [build tools](https://github.com/PipeKnight/racing-battle-c1-grand-prix/blob/v1.0.4/README.md#download). Windows downloads its tools on first use. Setup compiles the game on your computer and prepares its vector programs. This can take tens of minutes. Keep the ISO available for play.
+Linux needs only Python 3.9+ and curl; macOS needs [build tools](https://github.com/PipeKnight/racing-battle-c1-grand-prix/blob/v1.0.4/README.md#download). Windows downloads its tools on first use. Setup compiles the game on your computer and prepares its vector programs. This can take tens of minutes. Keep the ISO available for play.
 
 ### Driving
 
@@ -44,7 +47,8 @@ With a controller the classic layout is the default. For analog triggers, choose
 - **The slow disk:** the first film in a window on Linux, with a disk that I made pause. Two pauses that correspond to about three seconds each at full speed were not felt. With a disk slower than the film, the film still stopped, 14 times. Picture, sound and timing were always the same as with a quick disk, also in the start with the demo and in a recorded race on the C1. The computer played the film far too slowly, so the seconds are converted.
 - **The setup on a slow computer:** only tried with a made-up race of more than two hours and one that stands still.
 - **The display settings in F1:** their rules pass a test without the game. **[OPEN: each setting tried in the game's window]**
-- **The start window:** **[OPEN: the test on GitHub's Windows machine; the finished Windows program with my disc and another game's]**
+- **The start window:** on GitHub's Windows machine a test used the window like a player, with made-up programs in place of the setup and the game: image, every setting, switching it off and back on. **[OPEN: the finished Windows program with my disc and another game's]**
+- **The folder on Windows and the setup with Apple's Python:** **[OPEN: the package run of the final commit]** Both without the game.
 - **The finished program:** **[OPEN: update from 1.0.3 on Windows and Linux, memory card, keys and quick saves kept; recorded drives on the C1, on Suzuka and in the drift battle against 1.0.3]**
 - **From earlier versions:** every controller button in a lap and in the menus, the driving keys in a real window, saving and loading of the lap record, money and car setup after a restart, and virtual controllers with all 71 layouts of the list for 8BitDo controllers.
 - **Speed:** I have no figure for this version. The ones I gave before came from a fast graphics card and did not show the waits on the C1.

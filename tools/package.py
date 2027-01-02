@@ -26,7 +26,7 @@ NAME = "RacingBattle"
 APP_ID = "io.github.PipeKnight.RacingBattle"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/tidy.py", "tools/together.py", "tools/vectors.py", "tools/windows-tools.txt",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/scratch.py", "tools/tidy.py", "tools/together.py", "tools/vectors.py", "tools/windows-tools.txt",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
@@ -55,6 +55,9 @@ def portable_installer(source):
     script = "\n".join(line for line in script.splitlines() if not line.strip().startswith(
         ("Write-EnvFiles", "Show-Version 'bash'", "Show-Version 'busybox'", "Say 'Next:", "Say '  bash ")))
     script = script.replace("\n# Space to have free", "\nif ($Play) { $tools = @($tools | Where-Object { 'llvm-mingw', 'python' -contains $_.Name }) }\n# Space to have free", 1)
+    # Loaded by name before the first command: the start program gives an empty list of modules, and Windows PowerShell would look through every module of the
+    # computer for that command, at every start. With many modules that took 10 to 40 seconds (ps2nr f8e0c26).
+    script = script.replace("\n$ErrorActionPreference = 'Stop'\n", "\n$ErrorActionPreference = 'Stop'\nImport-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility\n", 1)
     # an update brings back CMake and Ninja only and compiles the game anew, which takes less than a first setup
     script = script.replace("            if ($free -lt $neededBytes) {", "            if (-not ($todo | Where-Object { $_.Name -eq 'llvm-mingw' })) { $neededBytes = 1GB }\n"
                             "            if ($free -lt $neededBytes) {", 1)
@@ -64,7 +67,7 @@ def portable_installer(source):
     pinned = [line.split("\t")[2] for line in (ROOT / "tools/windows-tools.txt").read_text().splitlines() if line.startswith("tool\t")]
     if len(pinned) != 3 or not all(digest in script for digest in pinned):
         raise RuntimeError("The runtime installs other tools than tools/windows-tools.txt lists; make it anew with tools/tidy.py")
-    if script.count("$Play") != 4 or script.count("$neededBytes = 1GB") != 1:
+    if script.count("Import-Module") != 1 or script.count("$Play") != 4 or script.count("$neededBytes = 1GB") != 1:
         raise RuntimeError("The runtime's tool installer has changed")
     if "bypass" in script.lower() or script.count("    @{ Name = '") != 4:
         raise RuntimeError("The runtime's tool installer has changed")

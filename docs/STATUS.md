@@ -16,9 +16,17 @@ and count at once; without a choice nothing changes. Only the place of its test 
 from 2x to 1x and stayed there. Now these pictures do not count, for about a minute at most. `ps2autoscaletest` checks the rule without a game and passes on Linux; the package run builds it on all systems. The limit, 200 slow calls a picture,
 was measured in that other game. Not tried with this one, where the setup prepares all programs, so it should seldom matter.
 
+**Three repairs from my engine ps2nr (64fc91c, f8e0c26), for 1.0.4:**
+
+- `packaging/GameFolder.cs` is now the same file as there. It refuses the folder of another of my ports and every place inside it, for the first choice and for moving. A game's folder is known by the first line of `About this folder.txt`, else by its
+  memory card. `tests/game_folder.ps1` tries the class with its real window, `tests/windows_folder.py` the built program.
+- `tools/scratch.py` replaces an argument of Python's temporary folders that came with 3.10. With Apple's own 3.9 the setup compiled the game and then ended with an error. No player reported it. `tests/player_python.py` looks for anything else
+  that 3.9 lacks in the player's scripts, and finds nothing. The package run now uses `/usr/bin/python3` on the Mac for the made-up program, and tries the setup's first start with it. That step has not run yet.
+- The tool installer loads its two PowerShell modules by name. Measured in ps2nr with 300 made-up modules: 0.5 s instead of 40.6 s for a first start.
+
 Open before 1.0.4 can go out, all with the real disc and the finished packages of one commit:
 
-- [x] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at (ebaf3d6; once more for the final commit).
+- [x] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at (ebaf3d6; once more for the final commit, with the new steps for the folder and Apple's Python).
 - [ ] The Windows EXE itself accepts the disc through the start window, refuses another game's, sets the game up, and the chosen settings arrive: full screen, 2x, VSync, trigger layout, graphics interface.
 - [ ] The update from the finished 1.0.3, on Windows and Linux: folder, memory card, keys, quick saves and quick save pictures stay, the setup runs once more, and no file of 1.0.3 is left over.
 - [x] The final disc reader with the game: first film with a slowed disk, start with the demo, recorded C1 race. Same pictures, sound and cycles as without it (ebaf3d6, built from the source on Linux).
