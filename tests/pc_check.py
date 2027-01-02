@@ -1,13 +1,17 @@
-"""The finished Windows program on a real PC, without questions: another game's disc, the whole setup, the display settings in F1, two more starts.
+"""The finished Windows program on a real PC, without questions: another game's disc, the whole setup, the display settings in F1, two more starts
+and, if the time is enough, an update.
 
   pc_check.py fetch FOLDER --from HOST:IMAGE --sha256 SUM        copy the disc image first; over four connections
   pc_check.py check FOLDER --exe PROGRAM.exe --wrong OTHER.iso   uses FOLDER/disc.iso or --disc; at most --minutes (20)
+      --old FOLDER2        then also an update, with the memory card, keys.ini and states of an older version in FOLDER2
   pc_check.py stand-in FOLDER                                    the same check with made-up programs, to try this one; no download, no game
 
 FOLDER has to be new for a stand-in and may hold only the disc image for a check. At the end everything in it is deleted, and the note of the game's folder in
 %LOCALAPPDATA%. The results stay in --out. It ends early when the drive has less than --keep-free GB left, and does not begin where the game is installed already.
 Keys go as messages to the game's own window and to no other, so nothing can reach another program. The game has no sound. The setup runs below normal priority,
 the game itself at normal priority, as for a player. Everything ends with this program, also when that is ended from outside.
+The update begins only when --update-needs minutes (8) are left and the first setup took less. Two setups do not fit into the time, so the older installation is
+not a real one: it is the one just made, with its build under another name and the player's files of the older version in it. Its tools are cleaned up as after every setup.
 The start window and folder window are used as in tests/windows_folder.py. The pictures in --out have to be looked at by somebody."""
 import argparse
 import ctypes
@@ -38,7 +42,8 @@ for call in (user.GetDC, user.MonitorFromWindow, gdi.CreateCompatibleDC, gdi.Cre
     call.restype = HANDLE
 FLAGS = 0x4000 | 0x08000000  # below normal, and no console window
 TITLE, FILES = "Racing Battle: C1 Grand Prix", "RacingBattleRecomp"
-KEYS = {"F1": (0x70, 0x3B, 0), "Down": (0x28, 0x50, 1), "Up": (0x26, 0x48, 1), "Right": (0x27, 0x4D, 1), "Enter": (0x0D, 0x1C, 0), "Esc": (0x1B, 0x01, 0)}
+KEYS = {"F1": (0x70, 0x3B, 0), "F8": (0x77, 0x42, 0), "Down": (0x28, 0x50, 1), "Up": (0x26, 0x48, 1), "Right": (0x27, 0x4D, 1), "Enter": (0x0D, 0x1C, 0), "Esc": (0x1B, 0x01, 0)}
+OLDER = "00000000000000000103"  # the build's folder of the made-up older installation
 DISPLAY_PAGE = 7  # its place in the quick menu, counted from Resume
 
 
@@ -195,12 +200,17 @@ class Check:
             free = shutil.disk_usage(self.args.folder).free / 1e9
             if free < self.args.keep_free:
                 self.why = f"only {free:.1f} GB free"
-            elif time.monotonic() - self.began > 60 * self.args.minutes:
-                self.why = f"{self.args.minutes:g} minutes are over"
+            elif self.left() < 0:
+                self.why = "the time is over"
             else:
                 time.sleep(1)
                 continue
             self.end_programs()
+
+    def left(self):
+        """Minutes"""
+        left = self.args.minutes - (time.monotonic() - self.began) / 60
+        return min(left, (self.args.until - time.time()) / 60) if self.args.until else left
 
     def end_programs(self):
         for _ in range(20):
@@ -272,12 +282,12 @@ class Check:
         self.press("Enter")
         self.press("Down", row)
 
-    def begin(self, run, seconds):
-        """After the start button: until the game shows a window. Says what the setup says."""
-        said = 0
+    def begin(self, run, seconds, agree=None):
+        """After the start button: until the game shows a window. Says what the setup says. AGREE: a message with these words gets its OK button pressed."""
+        said, agreed = 0, False
 
         def look():
-            nonlocal said
+            nonlocal said, agreed
             text = run.said()
             while said < len(text) and "\n" in text[said:]:
                 line, said = text[said:text.index("\n", said)].strip(), text.index("\n", said) + 1
@@ -287,7 +297,12 @@ class Check:
                 return Path(got[1])
             for window in by_message.windows(run.process.pid):
                 if by_message.kind(window) == "#32770":
-                    raise Stop("a message: " + " ".join(map(by_message.text, by_message.parts(window))))
+                    words = " ".join(map(by_message.text, by_message.parts(window)))
+                    if not agree or agreed or agree not in words:
+                        raise Stop("a message: " + words)
+                    agreed = self.check("the program asks before it compiles again", True, words)
+                    user.PostMessageW(wintypes.HWND(window), 0x111, 1, 0)  # WM_COMMAND, IDOK
+                    time.sleep(0.5)
             if run.process.poll() is not None:
                 raise Stop(f"the program ended with {run.process.returncode}: {text.strip()[-400:]}")
             return None
@@ -336,7 +351,8 @@ class Check:
         run.press(buttons["Use this folder"])
         since = time.monotonic()
         self.begin(run, 60 * self.args.minutes)
-        self.check("the setup is done and the game starts by itself", True, f"{(time.monotonic() - since) / 60:.1f} minutes")
+        self.setup_took = (time.monotonic() - since) / 60
+        self.check("the setup is done and the game starts by itself", True, f"{self.setup_took:.1f} minutes")
         self.check("all vector programs are ready", "162 vector programs ready" in run.said())
         time.sleep(self.args.film)
         self.shot("2-first-start")
@@ -411,6 +427,35 @@ class Check:
         self.press("Esc", 2)
         self.close(run, "third")
 
+    def update(self):
+        """The extra at the end: this program finds the files and the build of an older one."""
+        needed = max(self.args.update_needs, self.setup_took + 1.5)
+        if self.left() < needed:
+            return self.say(f"          the update was not tried: {self.left():.1f} minutes are left, it needs {needed:.1f}")
+        builds = self.data / "cache/setup"
+        for build in [f.parent for f in builds.glob("*/ready.json")]:
+            build.rename(builds / OLDER)
+        shutil.rmtree(self.data / "states", ignore_errors=True)
+        (self.data / "start.txt").unlink(missing_ok=True)  # the older version had no start window
+        shutil.copytree(self.args.old, self.data, dirs_exist_ok=True)
+        before = by_message.tree(self.args.old)
+        run = Program(self.exe, self.args.out / "update.txt")
+        _, field, boxes, buttons, _ = run.controls()
+        self.check("update: the disc is known, no setting is chosen", by_message.text(field) == str(self.args.disc) and by_message.text(boxes[0]) == "Window", [by_message.text(box) for box in boxes])
+        run.press(buttons["Start the game"])
+        since = time.monotonic()
+        self.begin(run, 60 * self.args.minutes, "The game has to be compiled again")
+        self.check("update: the setup runs once more and the game starts", "has to be compiled again" in run.said(), f"{(time.monotonic() - since) / 60:.1f} minutes")
+        now = [f.parent.name for f in builds.glob("*/ready.json")]
+        self.check("update: the older build is deleted", len(now) == 1 and not (builds / OLDER).exists(), ", ".join(sorted(f.name for f in builds.iterdir())))
+        changed = [name for name, digest in before.items() if not (self.data / name).is_file() or hashlib.sha256((self.data / name).read_bytes()).hexdigest() != digest]
+        self.check(f"update: the player's {len(before)} files are the same", not changed, changed)
+        time.sleep(self.args.film)
+        self.answer("F8", r"\[state\] loaded frame \d+", "update: the older version's last quick save is loaded", 20)
+        time.sleep(3)
+        self.shot("9-update")
+        self.close(run, "update")
+
     def clean(self):
         """Nothing stays but --out."""
         self.why = self.why or "the end"
@@ -442,6 +487,9 @@ class Check:
             size = self.first()
             self.second(size)
             self.third()
+            if self.args.old:
+                self.say("          all before the update: " + ("right" if self.good else "SOMETHING FAILED"))
+                self.update()
         except (Stop, SystemExit, OSError, subprocess.SubprocessError, ValueError, StopIteration) as error:
             self.check("the check went through", False, self.why or f"{type(error).__name__}: {error}")
             if self.session and self.session.is_file():
@@ -514,6 +562,10 @@ def stand_in(args):
     args.disc, args.wrong = by_message.made_up_disc(args.folder / "disc.iso"), made / "other.iso"
     args.wrong.write_bytes(b"".join(by_message.sectors(serial=b"SLES_501.15", gap=3000)))
     args.film = 1
+    args.old, args.update_needs = made / "old", 0.5
+    for name, size in (("RacingBattle.ps2", 300000), ("keys.ini", 900), ("states/quick.state", 200000), ("states/quick.state.ps2", 300000)):
+        (args.old / name).parent.mkdir(parents=True, exist_ok=True)
+        (args.old / name).write_bytes(os.urandom(size) if name != "keys.ini" else b"# the player's own\nfullscreen = off\n")
     return made
 
 
@@ -529,10 +581,15 @@ def main():
     p.add_argument("--wrong", type=Path)
     p.add_argument("--out", type=Path, help="a new folder for the results; default: FOLDER-results")
     p.add_argument("--minutes", type=float, default=20)
+    p.add_argument("--until", help="end at this time at the latest, such as 12:00")
+    p.add_argument("--old", type=Path)
+    p.add_argument("--update-needs", type=float, default=8)
     p.add_argument("--keep-free", type=float, default=35, help="GB")
     p.add_argument("--idle", type=float, default=0, help="begin only when nobody has touched mouse and keyboard for so many seconds")
     p.add_argument("--film", type=float, default=15, help="seconds before a picture of the running game")
     args = p.parse_args()
+    if args.until:
+        args.until = time.mktime(time.strptime(time.strftime("%Y-%m-%d ") + args.until, "%Y-%m-%d %H:%M"))
     args.folder, args.files, made = args.folder.resolve(), FILES, None
     args.out = (args.out or args.folder.with_name(args.folder.name + "-results")).resolve()
     user.SetProcessDpiAwarenessContext(HANDLE(-4))  # sizes in real pixels
@@ -552,6 +609,8 @@ def main():
             if not needed or not needed.is_file():
                 p.error(f"no such file: {needed}")
         args.exe, args.wrong = args.exe.resolve(), args.wrong.resolve()
+        if args.old and not ((args.old / "RacingBattle.ps2").is_file() and list(args.old.glob("states/quick_*.state"))):
+            p.error(f"{args.old} has no memory card or no quick save")
         args.folder.mkdir(parents=True, exist_ok=True)
         if set(args.folder.iterdir()) - {args.folder / "disc.iso"}:
             p.error(f"{args.folder} holds other files, and everything in it would be deleted")

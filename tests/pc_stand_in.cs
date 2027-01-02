@@ -72,6 +72,7 @@ class Game : Form {
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x100) {
             int key = m.WParam.ToInt32();
+            if (key == 0x77 && menu < 0) Say("[state] loaded frame 11705");
             if (key == 0x70) {
                 menu = menu < 0 ? 0 : -1;
                 row = -1;
@@ -108,14 +109,18 @@ class StandIn {
             Application.Run(new Game(args));
             return 0;
         }
-        string game = Path.Combine(data, @"cache\setup\0123456789abcdef0123\build\ps2run.exe");
+        string setup = Path.Combine(data, @"cache\setup"), slot = Path.Combine(setup, "0123456789abcdef0123"), game = Path.Combine(slot, @"build\ps2run.exe");
         if (!File.Exists(game)) {
+            if (Environment.GetEnvironmentVariable("RACING_BATTLE_TOOLS") == "tidied") return 8;  // NEED_TOOLS in tools/desktop.py
             foreach (string line in new[] {"progress 0.05 Compiling the game, 1 of 3", "progress 0.50 Compiling the game, 2 of 3", "162 vector programs ready", "Graphics card ready"}) {
                 Console.WriteLine(line);
                 Thread.Sleep(400);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(game));
             File.Copy(me, game);
+            File.WriteAllText(Path.Combine(slot, "ready.json"), "{}");
+            foreach (string other in Directory.GetDirectories(setup)) if (other != slot) Directory.Delete(other, true);
+            File.WriteAllText(Path.Combine(data, @"cache\portable\tidied.txt"), "");
         }
         string log = Path.Combine(Directory.CreateDirectory(Path.Combine(data, "logs")).FullName, DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
         Func<string, string> option = name => { int i = Array.IndexOf(args, name); return i < 0 ? null : args[i + 1]; };
