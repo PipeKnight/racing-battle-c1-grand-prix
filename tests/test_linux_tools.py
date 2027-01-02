@@ -46,6 +46,13 @@ class Server(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class SystemTools(unittest.TestCase):
+    def test_a_slow_compiler_is_not_a_missing_one(self):
+        for ending, missing in ((tools.subprocess.TimeoutExpired("clang++", 900), []), (OSError("no such program"), ["the C++ and SDL2 development files"])):
+            with mock.patch.object(tools.shutil, "which", return_value="/usr/bin/tool"), mock.patch.object(tools.subprocess, "run", side_effect=ending):
+                self.assertEqual(tools.system_tools(), missing)
+
+
 @unittest.skipUnless(sys.platform == "linux", "Linux only")
 class LinuxTools(unittest.TestCase):
     def setUp(self):
