@@ -7,7 +7,7 @@ the rear mirror. The translation now holds 0.5625 as well and takes the number t
 Still to do: build it, compare 4:3 with the pictures of 1.0.4, and look at 16:9 on several courses by day and night: scenery missing at the sides, flashing strips, mirrors, race display and menus.
 
 **Smaller things, none of them built with the game yet:** the screen may sleep while the game is minimized (`patches/screen-awake.patch`, ps2nr 7a43df3). The check for the system's compiler on Linux waits 15 minutes, and a compiler that is too slow is not missing.
-**Loops that could run for ever:** in WRC 2001 and Initial D a game hung in a loop that only a comparison of two decimal numbers ends. I read all loops of this kind in the boot program: one skips zero digits, one looks up a table, two walk over a grid, eight turn an angle back into one round.
+**Loops that could run for ever:** in WRC 2001 and Initial D a game hung in a loop that only a comparison of two decimal numbers ends. I read all loops of this kind in the boot program: one skips zero digits, one looks up a table, two walk over a grid, one counts down in ones, two are data and no code, eight turn an angle back into one round.
 None waits for two calculated numbers to be equal. The eight would hang only with a huge angle, which would be the sign of an earlier fault. Nothing to mend.
 
 **VSync has a third choice in F1, strict** (`patches/strict-vsync.patch`, from my engine ps2nr, 731d69c): every picture waits its turn. On stays as it was. The line says strict only where the system's own mode for On is another one. The start window and
