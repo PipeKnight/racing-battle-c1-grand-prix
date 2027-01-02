@@ -574,7 +574,7 @@ def main():
     p.add_argument("what", choices=("fetch", "check", "stand-in"))
     p.add_argument("folder", type=Path)
     p.add_argument("--from", dest="source", help="fetch: HOST:IMAGE, read with ssh")
-    p.add_argument("--sha256", help="fetch: what the image has to have")
+    p.add_argument("--sha256", help="what the image (fetch) or the program (check) has to have")
     p.add_argument("--limit", type=int, help="fetch: only so many bytes, for a try")
     p.add_argument("--exe", type=Path)
     p.add_argument("--disc", type=Path)
@@ -609,6 +609,8 @@ def main():
             if not needed or not needed.is_file():
                 p.error(f"no such file: {needed}")
         args.exe, args.wrong = args.exe.resolve(), args.wrong.resolve()
+        if args.sha256 and hashlib.sha256(args.exe.read_bytes()).hexdigest() != args.sha256.lower():
+            p.error(f"{args.exe} is another program than the one to be checked")
         if args.old and not ((args.old / "RacingBattle.ps2").is_file() and list(args.old.glob("states/quick_*.state"))):
             p.error(f"{args.old} has no memory card or no quick save")
         args.folder.mkdir(parents=True, exist_ok=True)
