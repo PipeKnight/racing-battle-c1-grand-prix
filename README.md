@@ -63,7 +63,8 @@ programs elsewhere.
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, quit. A note at the start says so.
 - **Display settings** in F1, from 1.0.4 on: full screen, window size, VSync, less input lag and the pictures a second. A change counts at once
   and is kept in `keys.ini`. With VSync off a picture does not wait for the screen, so it may tear. *Less input lag* lets no picture wait to be
-  drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync` at the start wins over the menu, which then says so.
+  drawn; it can cost speed on slow PCs. After 1.0.4, VSync can also be *strict*, for a system that tears with VSync on all the same; it costs some more delay. "On: no tearing" in
+  the start window, or `--vsync on`, is always the strict kind. Until you choose, the game runs as before. `--vsync` at the start wins over the menu, which then says so.
 - **Keyboard:** W accelerates, S brakes, A and D or the left and right arrow keys steer, Space is the handbrake, E and Q shift up and
   down when the shift assist is off, C changes the camera, B looks back, Esc pauses. In the menus the arrow keys move, Enter
   chooses and Esc goes back; W chooses, too, because the game has both on one button. An older `keys.ini` gets these keys only if none in

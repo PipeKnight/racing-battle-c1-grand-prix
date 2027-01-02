@@ -1,5 +1,11 @@
 # Status
 
+## 2027-01-02 · After 1.0.4
+
+**VSync has a third choice in F1, strict** (`patches/strict-vsync.patch`, from my engine ps2nr, 731d69c): every picture waits its turn. On stays as it was. The line says strict only where the system's own mode for On is another one. The start window and
+`--vsync on` always took the strict mode, so they need no new entry. One thing is different from ps2nr: its version said at a start with VSync off that the system does not offer that, although it did. `ps2displaysettingstest` passes on Linux.
+Not built with the game yet, and nobody has seen whether it ends the tearing that a player of another port reported.
+
 ## 2027-01-01 · A start window on Windows, and what 1.0.4 still needs
 
 Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them in `start.txt` in the game's folder. It can be
