@@ -48,8 +48,8 @@ With a controller the classic layout is the default. For analog triggers, choose
 - **The setup on a slow computer:** only tried with a made-up race of more than two hours and one that stands still.
 - **The display settings in F1:** their rules pass a test without the game. **[OPEN: each setting tried in the game's window]**
 - **The start window:** on GitHub's Windows machine a test used the window like a player, with made-up programs in place of the setup and the game: image, every setting, switching it off and back on. **[OPEN: the finished Windows program with my disc and another game's]**
-- **The folder on Windows and the setup with Apple's Python:** **[OPEN: the package run of the final commit]** Both without the game.
-- **The finished program:** **[OPEN: update from 1.0.3 on Windows and Linux, memory card, keys and quick saves kept; recorded drives on the C1, on Suzuka and in the drift battle against 1.0.3]**
+- **The folder on Windows and the setup with Apple's Python:** tested on GitHub's Windows and Mac machines, with made-up programs instead of the game.
+- **The finished program:** on Linux I updated 1.0.3 to this version. The memory card, keys and quick saves stayed the same, and quick saves of an older version still load. Recorded drives on the C1, on Suzuka and in the drift battle show the same pictures as 1.0.3 wherever I compared them, 23 in all, drawn without a graphics card. **[OPEN: the Windows update, or that it was tried on Linux only]**
 - **From earlier versions:** every controller button in a lap and in the menus, the driving keys in a real window, saving and loading of the lap record, money and car setup after a restart, and virtual controllers with all 71 layouts of the list for 8BitDo controllers.
 - **Speed:** I have no figure for this version. The ones I gave before came from a fast graphics card and did not show the waits on the C1.
 

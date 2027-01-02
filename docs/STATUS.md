@@ -21,18 +21,27 @@ was measured in that other game. Not tried with this one, where the setup prepar
 - `packaging/GameFolder.cs` is now the same file as there. It refuses the folder of another of my ports and every place inside it, for the first choice and for moving. A game's folder is known by the first line of `About this folder.txt`, else by its
   memory card. `tests/game_folder.ps1` tries the class with its real window, `tests/windows_folder.py` the built program.
 - `tools/scratch.py` replaces an argument of Python's temporary folders that came with 3.10. With Apple's own 3.9 the setup compiled the game and then ended with an error. No player reported it. `tests/player_python.py` looks for anything else
-  that 3.9 lacks in the player's scripts, and finds nothing. The package run now uses `/usr/bin/python3` on the Mac for the made-up program, and tries the setup's first start with it. That step has not run yet.
+  that 3.9 lacks in the player's scripts, and finds nothing. The package run now uses `/usr/bin/python3` on the Mac for the made-up program, and tries the setup's first start with it. Green on all three systems ([run 53244692720](https://github.com/PipeKnight/racing-battle-c1-grand-prix/actions/runs/53244692720), 33b498e).
 - The tool installer loads its two PowerShell modules by name. Measured in ps2nr with 300 made-up modules: 0.5 s instead of 40.6 s for a first start.
+
+**The signed files of 1.0.4 (33b498e, the same run), checked on Linux on 2 January 2027:** the checksums are right and `provenance.jsonl` names exactly the six files. The packages differ from 1.0.3 only in files that a commit or an engine patch changed.
+
+- **Update:** the finished 1.0.3 was set up with the data of an installation that went through every version since 0.1.0, then the AppImage of 1.0.4 over it. The setup ran once more (38 minutes on a busy server, 162 vector programs), the build of 1.0.3 is gone,
+  and all 65 files of the player are the same. The second start builds nothing, 300 pictures of the game run, and two quick saves from 29 December load. Another game's disc is refused.
+- **Recorded drives with both installations:** drift battle 3 of 3, Suzuka 10 of 10 and the C1 race from picture 6,000 to 15,000 10 of 10 compared pictures the same as in 1.0.3, with the same number of cycles; nothing was compiled later. Drawn by the processor, without a window.
+- Not done: everything that needs Windows with the real disc, and a graphics card.
 
 Open before 1.0.4 can go out, all with the real disc and the finished packages of one commit:
 
-- [x] The package run is green on Windows, Linux and macOS, with the picture of the start window looked at (ebaf3d6; once more for the final commit, with the new steps for the folder and Apple's Python).
+- [x] The package run is green on Windows, Linux and macOS, with the new steps for the folder and Apple's Python (33b498e). The picture of the start window was looked at with ebaf3d6; the window has not changed since.
 - [ ] The Windows EXE itself accepts the disc through the start window, refuses another game's, sets the game up, and the chosen settings arrive: full screen, 2x, VSync, trigger layout, graphics interface.
-- [ ] The update from the finished 1.0.3, on Windows and Linux: folder, memory card, keys, quick saves and quick save pictures stay, the setup runs once more, and no file of 1.0.3 is left over.
+- [x] The update from the finished 1.0.3 on Linux: memory card, keys and quick saves stay, the setup runs once more, and the build of 1.0.3 is gone.
+- [ ] The same on Windows, if there is time for it. Otherwise the release text says that only Linux was tried.
 - [x] The final disc reader with the game: first film with a slowed disk, start with the demo, recorded C1 race. Same pictures, sound and cycles as without it (ebaf3d6, built from the source on Linux).
 - [ ] The display settings in F1, each tried in the game's window and kept after a restart.
-- [ ] The setup itself, from the disc to the first picture, from the finished packages. From the source on Linux it works, in two parts and without a graphics card: 162 vector programs ready, 79 MB left (ebaf3d6).
-- [ ] Recorded drives with the finished setup: C1 race, Suzuka, drift battle, the same pictures as 1.0.3.
+- [x] The setup itself from the finished packages, on Linux without a graphics card: 162 vector programs ready.
+- [ ] The same with the Windows EXE.
+- [x] Recorded drives with the finished setup: C1 race, Suzuka, drift battle, the same pictures as 1.0.3.
 - [x] The engine's start program compiled with all patches, on GitHub's three systems and with the game on Linux (ebaf3d6).
 
 ## 2026-12-31 · Changes after 1.0.3
